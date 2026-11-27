@@ -176,7 +176,14 @@ function MemberRow({ member, currentUserId, onKick }) {
 }
 
 // ─── Group card ───────────────────────────────────────────────────────────────
-function GroupCard({ group, currentUserId, onLeave, onKick, onSetGoal }) {
+function GroupCard({
+  group,
+  currentUserId,
+  onLeave,
+  onKick,
+  onSetGoal,
+  onSendMessage,
+}) {
   const [expanded, setExpanded] = useState(false);
   const [members, setMembers] = useState(null);
   const [membersLoading, setMembersLoading] = useState(false);
@@ -258,6 +265,14 @@ function GroupCard({ group, currentUserId, onLeave, onKick, onSetGoal }) {
           )}
         </View>
       )}
+
+      {/* Send a purchased preset message to the whole group */}
+      <TouchableOpacity
+        style={styles.sendBtn}
+        onPress={() => onSendMessage(group)}
+      >
+        <Text style={styles.sendBtnText}>💬 Send message</Text>
+      </TouchableOpacity>
 
       {/* Actions */}
       <View style={styles.cardActions}>
@@ -347,6 +362,147 @@ function ActionModal({
   );
 }
 
+// ─── Send preset message modal ───────────────────────────────────────────────
+const RARITY_COLORS = {
+  common: "#9CA3AF",
+  rare: "#60A5FA",
+  legendary: "#F59E0B",
+};
+
+function SendMessageModal({ group, onClose }) {
+  const [messages, setMessages] = useState(null);
+  const [error, setError] = useState(null);
+  const [sendingId, setSendingId] = useState(null);
+
+  // Load the messages the user owns every time the modal opens
+  useEffect(() => {
+    if (!group) return;
+    let cancelled = false;
+    setMessages(null);
+    setError(null);
+    (async () => {
+      try {
+        const res = await authFetch(`/v1/notifications/get_users_owned`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data?.error || `Status ${res.status}`);
+        if (!cancelled) setMessages(Array.isArray(data.data) ? data.data : []);
+      } catch (err) {
+        if (!cancelled) setError(err.message);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [group]);
+
+  const send = async (msg) => {
+    setSendingId(msg.id);
+    try {
+      // PresetNotification on the backend has no json tags, so the keys
+      // must match the Go field names (GroupID, MessageId).
+      const res = await authFetch(`/v1/notifications/send_preset`, {
+        method: "POST",
+        body: JSON.stringify({ GroupID: group.id, MessageId: msg.id }),
+      });
+      if (res.ok) {
+        onClose();
+        Alert.alert("Sent", `"${msg.message}" was sent to "${group.name}".`);
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      Alert.alert(
+        "Error",
+        res.status === 403
+          ? "You are not a member of this group."
+          : data?.error || `Status ${res.status}`,
+      );
+    } catch (err) {
+      Alert.alert("Error", err.message);
+    } finally {
+      setSendingId(null);
+    }
+  };
+
+  const confirmSend = (msg) => {
+    Alert.alert(
+      "Send message",
+      `Send "${msg.message}" to everyone in "${group.name}"? Sending costs points.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Send", onPress: () => send(msg) },
+      ],
+    );
+  };
+
+  return (
+    <Modal
+      visible={group != null}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalBox}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>
+              {group ? `Message ${group.name}` : "Send message"}
+            </Text>
+            <TouchableOpacity onPress={onClose} style={styles.modalClose}>
+              <Text style={styles.modalCloseText}>✕</Text>
+            </TouchableOpacity>
+          </View>
+
+          {error ? (
+            <Text style={styles.modalHint}>
+              Could not load your messages: {error}
+            </Text>
+          ) : messages == null ? (
+            <ActivityIndicator color="#7C6EF5" style={{ marginVertical: 20 }} />
+          ) : messages.length === 0 ? (
+            <Text style={styles.modalHint}>
+              You don&apos;t own any messages yet. Buy some in the Shop.
+            </Text>
+          ) : (
+            <>
+              <Text style={styles.modalHint}>
+                Pick a message to send to all group members.
+              </Text>
+              <ScrollView
+                style={styles.presetList}
+                showsVerticalScrollIndicator={false}
+              >
+                {messages.map((msg) => {
+                  const color =
+                    RARITY_COLORS[msg.rarity] || RARITY_COLORS.common;
+                  return (
+                    <TouchableOpacity
+                      key={msg.id}
+                      style={[styles.presetItem, { borderLeftColor: color }]}
+                      onPress={() => confirmSend(msg)}
+                      disabled={sendingId != null}
+                    >
+                      <Text style={styles.presetText}>
+                        &quot;{msg.message}&quot;
+                      </Text>
+                      {sendingId === msg.id ? (
+                        <ActivityIndicator color="#7C6EF5" size="small" />
+                      ) : (
+                        <Text style={[styles.presetRarity, { color }]}>
+                          {(msg.rarity || "common").toUpperCase()}
+                        </Text>
+                      )}
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </>
+          )}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function Groups() {
   const { groupsData, refetchGroups } = useAppData();
@@ -363,6 +519,8 @@ export default function Groups() {
   const [showJoin, setShowJoin] = useState(false);
   // Group whose goal is being edited (null = goal modal closed)
   const [goalGroup, setGoalGroup] = useState(null);
+  // Group a preset message is being sent to (null = modal closed)
+  const [messageGroup, setMessageGroup] = useState(null);
 
   // ── Fetch groups ─────────────────────────────────────────────────────────────
 
@@ -575,6 +733,7 @@ export default function Groups() {
                 onLeave={handleLeave}
                 onKick={handleKick}
                 onSetGoal={setGoalGroup}
+                onSendMessage={setMessageGroup}
               />
             ))
           )}
@@ -599,6 +758,12 @@ export default function Groups() {
         confirmLabel="Join"
         onConfirm={handleJoin}
         onClose={() => setShowJoin(false)}
+      />
+
+      {/* Send preset message modal */}
+      <SendMessageModal
+        group={messageGroup}
+        onClose={() => setMessageGroup(null)}
       />
 
       {/* Group goal modal */}

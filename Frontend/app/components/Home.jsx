@@ -14,6 +14,7 @@ import {
 import { useFocusEffect } from "@react-navigation/native";
 import { styles, rankColor } from "@/assets/styles/home.styles";
 import { useAppData } from "@/contexts/AppDataContext";
+import NotificationBell from "@/app/components/Notifications";
 
 // Icons are loaded once per app and cached while the app is running.
 const iconCache = new Map();
@@ -152,6 +153,9 @@ export default function Home() {
       >
         {/* ── Header ── */}
         <View style={styles.header}>
+          <View style={styles.headerBell}>
+            <NotificationBell />
+          </View>
           <Text style={styles.headerSub}>This week</Text>
           <Text style={styles.headerTitle}>Screen Time</Text>
           <View style={styles.avgPill}>
