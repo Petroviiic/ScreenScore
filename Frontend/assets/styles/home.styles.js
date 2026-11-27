@@ -345,8 +345,12 @@ export const loginStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#0A0A0F",
+  },
+  scroll: {
+    flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: 28,
+    paddingVertical: 24,
   },
   header: {
     alignItems: "center",
@@ -911,6 +915,9 @@ export const groupsStyles = StyleSheet.create({
   },
 
   // Modal
+  modalKeyboard: {
+    flex: 1,
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: "#000000cc",

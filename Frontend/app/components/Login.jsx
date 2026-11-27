@@ -7,7 +7,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
+  ScrollView,
   StatusBar,
   Alert,
 } from "react-native";
@@ -70,88 +70,92 @@ export default function Login() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
+    // Edge-to-edge is enabled, so Android no longer resizes the window for the
+    // keyboard; "padding" + ScrollView keeps the inputs and button visible.
+    <KeyboardAvoidingView style={styles.container} behavior="padding">
       <StatusBar barStyle="light-content" backgroundColor="#0A0A0F" />
-
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.logoContainer}>
-          <Text style={styles.logoIcon}>⏱</Text>
-        </View>
-        <Text style={styles.appName}>ScreenScore</Text>
-        <Text style={styles.tagline}>Track your time. Take control.</Text>
-      </View>
-
-      {/* Form */}
-      <View style={styles.form}>
-        <Text style={styles.formTitle}>Sign In</Text>
-
-        <View style={styles.inputWrapper}>
-          <Text style={styles.inputLabel}>USERNAME</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="johndoe"
-            placeholderTextColor="#3A3A4A"
-            value={username}
-            onChangeText={setUsername}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-        </View>
-
-        <View style={styles.inputWrapper}>
-          <Text style={styles.inputLabel}>PASSWORD</Text>
-          <View style={styles.passwordContainer}>
-            <TextInput
-              style={[styles.input, styles.passwordInput]}
-              placeholder="••••••••"
-              placeholderTextColor="#3A3A4A"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-            />
-            <TouchableOpacity
-              style={styles.eyeButton}
-              onPress={() => setShowPassword(!showPassword)}
-            >
-              <Text style={styles.eyeIcon}>{showPassword ? "🙈" : "👁"}</Text>
-            </TouchableOpacity>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <View style={styles.logoContainer}>
+            <Text style={styles.logoIcon}>⏱</Text>
           </View>
+          <Text style={styles.appName}>ScreenScore</Text>
+          <Text style={styles.tagline}>Track your time. Take control.</Text>
         </View>
 
-        <TouchableOpacity
-          style={[styles.button, loading && styles.buttonDisabled]}
-          onPress={handleLogin}
-          disabled={loading}
-          activeOpacity={0.85}
-        >
-          {loading ? (
-            <ActivityIndicator color="#0A0A0F" />
-          ) : (
-            <Text style={styles.buttonText}>SIGN IN</Text>
-          )}
-        </TouchableOpacity>
+        {/* Form */}
+        <View style={styles.form}>
+          <Text style={styles.formTitle}>Sign In</Text>
 
-        <View style={styles.divider}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>or</Text>
-          <View style={styles.dividerLine} />
+          <View style={styles.inputWrapper}>
+            <Text style={styles.inputLabel}>USERNAME</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="johndoe"
+              placeholderTextColor="#3A3A4A"
+              value={username}
+              onChangeText={setUsername}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+
+          <View style={styles.inputWrapper}>
+            <Text style={styles.inputLabel}>PASSWORD</Text>
+            <View style={styles.passwordContainer}>
+              <TextInput
+                style={[styles.input, styles.passwordInput]}
+                placeholder="••••••••"
+                placeholderTextColor="#3A3A4A"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPassword}
+              />
+              <TouchableOpacity
+                style={styles.eyeButton}
+                onPress={() => setShowPassword(!showPassword)}
+              >
+                <Text style={styles.eyeIcon}>{showPassword ? "🙈" : "👁"}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={[styles.button, loading && styles.buttonDisabled]}
+            onPress={handleLogin}
+            disabled={loading}
+            activeOpacity={0.85}
+          >
+            {loading ? (
+              <ActivityIndicator color="#0A0A0F" />
+            ) : (
+              <Text style={styles.buttonText}>SIGN IN</Text>
+            )}
+          </TouchableOpacity>
+
+          <View style={styles.divider}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          <TouchableOpacity
+            style={styles.secondaryButton}
+            onPress={() => router.push("/register")}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.secondaryButtonText}>
+              Don&apos;t have an account?{" "}
+              <Text style={styles.secondaryButtonAccent}>Sign Up</Text>
+            </Text>
+          </TouchableOpacity>
         </View>
-
-        <TouchableOpacity
-          style={styles.secondaryButton}
-          onPress={() => router.push("/register")}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.secondaryButtonText}>
-            Don't have an account?{" "}
-            <Text style={styles.secondaryButtonAccent}>Sign Up</Text>
-          </Text>
-        </TouchableOpacity>
-      </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }

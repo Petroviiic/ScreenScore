@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Alert,
   Modal,
+  KeyboardAvoidingView,
   RefreshControl,
   Animated,
 } from "react-native";
@@ -308,37 +309,40 @@ function ActionModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade">
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalBox}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{title}</Text>
-            <TouchableOpacity onPress={handleClose} style={styles.modalClose}>
-              <Text style={styles.modalCloseText}>✕</Text>
+      {/* Pushes the bottom sheet above the keyboard */}
+      <KeyboardAvoidingView style={styles.modalKeyboard} behavior="padding">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalBox}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{title}</Text>
+              <TouchableOpacity onPress={handleClose} style={styles.modalClose}>
+                <Text style={styles.modalCloseText}>✕</Text>
+              </TouchableOpacity>
+            </View>
+            {hint ? <Text style={styles.modalHint}>{hint}</Text> : null}
+            <TextInput
+              style={styles.modalInput}
+              placeholder={placeholder}
+              placeholderTextColor="#555"
+              value={value}
+              onChangeText={setValue}
+              keyboardType={keyboardType}
+              autoFocus
+            />
+            <TouchableOpacity
+              style={[styles.modalBtn, danger && styles.modalBtnDanger]}
+              onPress={handleConfirm}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color="#fff" size="small" />
+              ) : (
+                <Text style={styles.modalBtnText}>{confirmLabel}</Text>
+              )}
             </TouchableOpacity>
           </View>
-          {hint ? <Text style={styles.modalHint}>{hint}</Text> : null}
-          <TextInput
-            style={styles.modalInput}
-            placeholder={placeholder}
-            placeholderTextColor="#555"
-            value={value}
-            onChangeText={setValue}
-            keyboardType={keyboardType}
-            autoFocus
-          />
-          <TouchableOpacity
-            style={[styles.modalBtn, danger && styles.modalBtnDanger]}
-            onPress={handleConfirm}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" size="small" />
-            ) : (
-              <Text style={styles.modalBtnText}>{confirmLabel}</Text>
-            )}
-          </TouchableOpacity>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
