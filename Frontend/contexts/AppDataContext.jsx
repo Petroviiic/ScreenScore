@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useState } from "react";
+import { createContext, useContext, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import { NativeModules } from "react-native";
 import * as Application from "expo-application";
@@ -20,13 +20,13 @@ const DAY_FULL = [
 
 const DAY_MS = 1000 * 60 * 60 * 24;
 
-// weekOffset: 0 = ova sedmica, 1 = prosla, 2 = pretprosla...
-export function getWeekDays(weekOffset = 0) {
+// Monday-Sunday dates of the current week
+function getWeekDays() {
   const today = new Date();
   const dayOfWeek = today.getDay();
   const daysFromMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
   const monday = new Date(today);
-  monday.setDate(today.getDate() - daysFromMonday - weekOffset * 7);
+  monday.setDate(today.getDate() - daysFromMonday);
   monday.setHours(0, 0, 0, 0);
   const days = [];
   for (let i = 0; i < 7; i++) {
@@ -84,7 +84,7 @@ export default function AppDataProvider({ children }) {
 
       if (sync) syncToBackend(stats, token);
 
-      const result = await buildWeek(0, stats.weeklyData);
+      const result = await buildWeek();
 
       const today = new Date();
       const todayDay = today.getDay();
@@ -96,11 +96,10 @@ export default function AppDataProvider({ children }) {
     }
   }
 
-  // Pravi podatke za 7 dana jedne sedmice (pon-ned).
-  // weeklyData (iz getWeeklyStats) postoji samo za zadnjih 7 dana; za starije
-  // dane ukupno vrijeme racunamo kao zbir vremena aplikacija tog dana.
-  async function buildWeek(weekOffset, weeklyData = null) {
-    const days = getWeekDays(weekOffset);
+  // Builds the 7 days (Mon-Sun) of the current week. getDayStats returns the
+  // total of ALL apps for the day, not only the top apps list.
+  async function buildWeek() {
+    const days = getWeekDays();
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -120,11 +119,17 @@ export default function AppDataProvider({ children }) {
       }
 
       const daysAgo = Math.round((today - date) / DAY_MS);
-      const apps = (await ScreenTimeModule.getAppsForDay(daysAgo)) || [];
-      const totalMs =
-        weeklyData && daysAgo <= 6
-          ? weeklyData[6 - daysAgo] || 0
-          : apps.reduce((sum, a) => sum + a.totalTimeMs, 0);
+      let apps;
+      let totalMs;
+      if (ScreenTimeModule.getDayStats) {
+        const day = await ScreenTimeModule.getDayStats(daysAgo);
+        apps = day?.apps || [];
+        totalMs = day?.totalMs || 0;
+      } else {
+        // Older native build without getDayStats (until the app is rebuilt)
+        apps = (await ScreenTimeModule.getAppsForDay(daysAgo)) || [];
+        totalMs = apps.reduce((sum, a) => sum + a.totalTimeMs, 0);
+      }
 
       result.push({
         date,
@@ -136,23 +141,6 @@ export default function AppDataProvider({ children }) {
       });
     }
     return result;
-  }
-
-  // Prosle sedmice se vise ne mijenjaju, pa ih pamtimo. Kljuc je datum
-  // ponedjeljka (ne offset), da kes ostane tacan i kad pocne nova sedmica.
-  const pastWeeksCache = useRef({});
-
-  async function fetchPastWeek(weekOffset) {
-    const key = getWeekDays(weekOffset)[0].toDateString();
-    if (pastWeeksCache.current[key]) return pastWeeksCache.current[key];
-    try {
-      const data = await buildWeek(weekOffset);
-      pastWeeksCache.current[key] = data;
-      return data;
-    } catch (err) {
-      console.log("fetchPastWeek error:", err);
-      return null;
-    }
   }
 
   async function syncToBackend(stats, token) {
@@ -213,7 +201,6 @@ export default function AppDataProvider({ children }) {
         groupsData,
         initializeApp,
         refetchScreenTime,
-        fetchPastWeek,
         refetchGroups,
       }}
     >

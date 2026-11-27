@@ -90,6 +90,29 @@ class ScreenTimeModule(reactContext: ReactApplicationContext) :
         }
     }
 
+    // Total time of ALL apps that day + the top apps list
+    @ReactMethod
+    fun getDayStats(daysAgo: Int, promise: Promise) {
+        try {
+            val day = ScreenTimeManager.getDayStats(reactApplicationContext, daysAgo)
+            val appsArray = Arguments.createArray()
+            day.apps.forEach { app ->
+                val appMap = Arguments.createMap()
+                appMap.putString("packageName", app.packageName)
+                appMap.putString("appName", app.appName)
+                appMap.putDouble("totalTimeMs", app.totalTimeMs.toDouble())
+                appMap.putString("category", app.category.label)
+                appsArray.pushMap(appMap)
+            }
+            val result = Arguments.createMap()
+            result.putDouble("totalMs", day.totalMs.toDouble())
+            result.putArray("apps", appsArray)
+            promise.resolve(result)
+        } catch (e: Exception) {
+            promise.reject("ERROR", e.message)
+        }
+    }
+
     @ReactMethod
     fun getAppsForDay(daysAgo: Int, promise: Promise) {
         try {
