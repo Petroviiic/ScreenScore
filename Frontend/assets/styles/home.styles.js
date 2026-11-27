@@ -864,6 +864,36 @@ export const groupsStyles = StyleSheet.create({
   },
 
   // Leave button
+  cardActions: {
+    flexDirection: "row",
+    gap: 8,
+    margin: 12,
+    marginTop: 8,
+  },
+  cardActionBtn: {
+    flex: 1,
+    margin: 0,
+    marginTop: 0,
+  },
+  goalBtn: {
+    paddingVertical: 12,
+    borderRadius: 10,
+    backgroundColor: "#7C6EF515",
+    borderWidth: 1,
+    borderColor: "#7C6EF540",
+    alignItems: "center",
+  },
+  goalBtnText: {
+    fontSize: 14,
+    color: "#7C6EF5",
+    fontWeight: "600",
+  },
+  modalHint: {
+    fontSize: 13,
+    color: "#9090A8",
+    lineHeight: 18,
+    marginBottom: 12,
+  },
   leaveBtn: {
     margin: 12,
     marginTop: 8,

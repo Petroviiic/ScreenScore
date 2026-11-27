@@ -80,6 +80,12 @@ function validateGroupName(name) {
   return null;
 }
 
+// Group goal in hours. All limits are enforced by the backend; here we only
+// turn the text into a number (accepting "1,5" as well as "1.5").
+function parseGroupGoal(input) {
+  return Number(input.replace(",", "."));
+}
+
 function validateInviteCode(code) {
   if (
     code.length < 3 ||
@@ -169,7 +175,7 @@ function MemberRow({ member, currentUserId, onKick }) {
 }
 
 // ─── Group card ───────────────────────────────────────────────────────────────
-function GroupCard({ group, currentUserId, onLeave, onKick }) {
+function GroupCard({ group, currentUserId, onLeave, onKick, onSetGoal }) {
   const [expanded, setExpanded] = useState(false);
   const [members, setMembers] = useState(null);
   const [membersLoading, setMembersLoading] = useState(false);
@@ -252,10 +258,21 @@ function GroupCard({ group, currentUserId, onLeave, onKick }) {
         </View>
       )}
 
-      {/* Leave button */}
-      <TouchableOpacity style={styles.leaveBtn} onPress={() => onLeave(group)}>
-        <Text style={styles.leaveBtnText}>Leave group</Text>
-      </TouchableOpacity>
+      {/* Actions */}
+      <View style={styles.cardActions}>
+        <TouchableOpacity
+          style={[styles.goalBtn, styles.cardActionBtn]}
+          onPress={() => onSetGoal(group)}
+        >
+          <Text style={styles.goalBtnText}>Set goal</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.leaveBtn, styles.cardActionBtn]}
+          onPress={() => onLeave(group)}
+        >
+          <Text style={styles.leaveBtnText}>Leave group</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -269,6 +286,8 @@ function ActionModal({
   onClose,
   confirmLabel = "Confirm",
   danger = false,
+  hint,
+  keyboardType = "default",
 }) {
   const [value, setValue] = useState("");
   const [loading, setLoading] = useState(false);
@@ -297,12 +316,14 @@ function ActionModal({
               <Text style={styles.modalCloseText}>✕</Text>
             </TouchableOpacity>
           </View>
+          {hint ? <Text style={styles.modalHint}>{hint}</Text> : null}
           <TextInput
             style={styles.modalInput}
             placeholder={placeholder}
             placeholderTextColor="#555"
             value={value}
             onChangeText={setValue}
+            keyboardType={keyboardType}
             autoFocus
           />
           <TouchableOpacity
@@ -336,6 +357,8 @@ export default function Groups() {
   // Modals
   const [showCreate, setShowCreate] = useState(false);
   const [showJoin, setShowJoin] = useState(false);
+  // Group whose goal is being edited (null = goal modal closed)
+  const [goalGroup, setGoalGroup] = useState(null);
 
   // ── Fetch groups ─────────────────────────────────────────────────────────────
 
@@ -465,6 +488,35 @@ export default function Groups() {
     );
   };
 
+  // ── Group goal ───────────────────────────────────────────────────────────────
+  const handleSetGoal = async (input) => {
+    const hours = parseGroupGoal(input);
+    try {
+      const res = await authFetch(`/v1/groups/set_group_goal`, {
+        method: "POST",
+        body: JSON.stringify({ group_id: goalGroup.id, goal: hours }),
+      });
+      if (res.ok) {
+        const name = goalGroup.name;
+        setGoalGroup(null);
+        Alert.alert(
+          "Goal set",
+          `"${name}" goal is now ${hours} h of screen time per day.`,
+        );
+        return true;
+      }
+      const data = await res.json().catch(() => ({}));
+      Alert.alert(
+        "Error",
+        res.status === 403
+          ? "You are not a member of this group."
+          : data?.error || `Status ${res.status}`,
+      );
+    } catch (err) {
+      Alert.alert("Error", err.message);
+    }
+  };
+
   // ── UI ───────────────────────────────────────────────────────────────────────
   return (
     <View style={styles.root}>
@@ -518,6 +570,7 @@ export default function Groups() {
                 currentUserId={currentUserId}
                 onLeave={handleLeave}
                 onKick={handleKick}
+                onSetGoal={setGoalGroup}
               />
             ))
           )}
@@ -542,6 +595,18 @@ export default function Groups() {
         confirmLabel="Join"
         onConfirm={handleJoin}
         onClose={() => setShowJoin(false)}
+      />
+
+      {/* Group goal modal */}
+      <ActionModal
+        visible={goalGroup != null}
+        title={goalGroup ? `Goal for ${goalGroup.name}` : "Group goal"}
+        hint="Daily screen time goal in hours. Members who stay under it get bonus points."
+        placeholder="e.g. 2 or 1.5"
+        confirmLabel="Save goal"
+        keyboardType="decimal-pad"
+        onConfirm={handleSetGoal}
+        onClose={() => setGoalGroup(null)}
       />
     </View>
   );
