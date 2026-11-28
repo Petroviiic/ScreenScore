@@ -859,6 +859,97 @@ export const groupsStyles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
+  lbHeader: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 6,
+  },
+  lbTitle: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#fff",
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+  },
+  lbSubtitle: {
+    fontSize: 11,
+    color: "#55556A",
+  },
+  lbRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginHorizontal: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 10,
+    borderRadius: 12,
+    gap: 10,
+  },
+  lbRowMe: {
+    backgroundColor: "#7C6EF512",
+  },
+  lbRank: {
+    width: 30,
+    alignItems: "center",
+  },
+  lbMedal: {
+    fontSize: 20,
+  },
+  lbRankText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#55556A",
+  },
+  lbInfo: {
+    flex: 1,
+  },
+  lbNameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  lbTrack: {
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: "#252532",
+    marginTop: 7,
+    overflow: "hidden",
+  },
+  lbFill: {
+    height: "100%",
+    borderRadius: 3,
+    backgroundColor: "#7C6EF5",
+  },
+  lbFillFirst: {
+    backgroundColor: "#4ADE80",
+  },
+  lbAgo: {
+    fontSize: 11,
+    color: "#55556A",
+    marginTop: 5,
+  },
+  lbRight: {
+    alignItems: "flex-end",
+    gap: 6,
+  },
+  lbTime: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#fff",
+  },
+  lbKickBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: "#E0555520",
+    borderWidth: 1,
+    borderColor: "#E0555540",
+  },
+  meBadgeText: {
+    color: "#00E5A0",
+  },
   kickBtn: {
     paddingHorizontal: 12,
     paddingVertical: 6,

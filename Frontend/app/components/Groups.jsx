@@ -143,34 +143,83 @@ function EmptyGroups({ onJoin, onCreate }) {
 }
 
 // ─── Member row ───────────────────────────────────────────────────────────────
-function MemberRow({ member, currentUserId, onKick }) {
+// screen_time from the backend is in minutes
+function formatMinutes(min) {
+  const total = Math.max(0, Math.round(min || 0));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+
+// "updated 12 min ago" from the recorded_at of the last sync
+function formatAgo(iso) {
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return null;
+  const min = Math.max(0, Math.floor((Date.now() - t) / 60000));
+  if (min < 1) return "updated just now";
+  if (min < 60) return `updated ${min} min ago`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `updated ${h}h ago`;
+  return `updated ${Math.floor(h / 24)}d ago`;
+}
+
+const MEDALS = ["🥇", "🥈", "🥉"];
+
+// One leaderboard row. Least screen time ranks first.
+function LeaderboardRow({ member, rank, maxMinutes, currentUserId, onKick }) {
   const isMe = member.id === currentUserId;
-  // Backend dozvoljava svakom clanu da izbaci drugog (grupe nemaju vlasnika),
-  // pa Kick prikazujemo kod svih osim kod samog sebe.
+  // Backend lets any member kick another (groups have no owner),
+  // so Kick is shown for everyone except yourself.
   const canKick = !isMe && currentUserId != null;
+  const pct = maxMinutes > 0 ? (member.screen_time / maxMinutes) * 100 : 0;
+  const ago = formatAgo(member.recorded_at);
 
   return (
-    <View style={styles.memberRow}>
-      <View style={styles.memberAvatar}>
-        <Text style={styles.memberAvatarText}>
-          {(member.username || member.email || "?")[0].toUpperCase()}
-        </Text>
-      </View>
-      <View style={styles.memberInfo}>
-        <Text style={styles.memberName}>
-          {member.username || member.email || `User #${member.id}`}
-        </Text>
-        {isMe && (
-          <View style={[styles.ownerBadge, styles.meBadge]}>
-            <Text style={styles.ownerBadgeText}>you</Text>
-          </View>
+    <View style={[styles.lbRow, isMe && styles.lbRowMe]}>
+      <View style={styles.lbRank}>
+        {rank <= 3 ? (
+          <Text style={styles.lbMedal}>{MEDALS[rank - 1]}</Text>
+        ) : (
+          <Text style={styles.lbRankText}>#{rank}</Text>
         )}
       </View>
-      {canKick && (
-        <TouchableOpacity style={styles.kickBtn} onPress={() => onKick(member)}>
-          <Text style={styles.kickBtnText}>Kick</Text>
-        </TouchableOpacity>
-      )}
+      <View style={styles.lbInfo}>
+        <View style={styles.lbNameRow}>
+          <Text style={styles.memberName} numberOfLines={1}>
+            {member.username || member.email || `User #${member.id}`}
+          </Text>
+          {isMe && (
+            <View style={[styles.ownerBadge, styles.meBadge]}>
+              <Text style={[styles.ownerBadgeText, styles.meBadgeText]}>
+                you
+              </Text>
+            </View>
+          )}
+        </View>
+        <View style={styles.lbTrack}>
+          <View
+            style={[
+              styles.lbFill,
+              { width: `${Math.max(pct, 2)}%` },
+              rank === 1 && styles.lbFillFirst,
+            ]}
+          />
+        </View>
+        {ago && <Text style={styles.lbAgo}>{ago}</Text>}
+      </View>
+      <View style={styles.lbRight}>
+        <Text style={styles.lbTime}>{formatMinutes(member.screen_time)}</Text>
+        {canKick && (
+          <TouchableOpacity
+            style={styles.lbKickBtn}
+            onPress={() => onKick(member)}
+          >
+            <Text style={styles.kickBtnText}>Kick</Text>
+          </TouchableOpacity>
+        )}
+      </View>
     </View>
   );
 }
@@ -205,6 +254,12 @@ function GroupCard({
   useEffect(() => {
     if (expanded) loadMembers();
   }, [expanded, loadMembers]);
+
+  // Backend sorts by most screen time; the leaderboard shows least first
+  const ranked = [...(members || [])].sort(
+    (a, b) => (a.screen_time || 0) - (b.screen_time || 0),
+  );
+  const maxMinutes = Math.max(0, ...ranked.map((m) => m.screen_time || 0));
 
   const copyInviteCode = () => {
     Alert.alert("Invite Code", group.invite_code, [{ text: "OK" }]);
@@ -254,14 +309,22 @@ function GroupCard({
               No members have synced screen time today.
             </Text>
           ) : (
-            (members || []).map((member) => (
-              <MemberRow
-                key={member.id}
-                member={member}
-                currentUserId={currentUserId}
-                onKick={(m) => onKick(group, m, loadMembers)}
-              />
-            ))
+            <>
+              <View style={styles.lbHeader}>
+                <Text style={styles.lbTitle}>Today&apos;s leaderboard</Text>
+                <Text style={styles.lbSubtitle}>least screen time wins</Text>
+              </View>
+              {ranked.map((member, i) => (
+                <LeaderboardRow
+                  key={member.id}
+                  member={member}
+                  rank={i + 1}
+                  maxMinutes={maxMinutes}
+                  currentUserId={currentUserId}
+                  onKick={(m) => onKick(group, m, loadMembers)}
+                />
+              ))}
+            </>
           )}
         </View>
       )}
