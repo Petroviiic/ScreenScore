@@ -44,6 +44,9 @@ export default function AppDataProvider({ children }) {
   const [todayIndex, setTodayIndex] = useState(0);
   const [hasPermission, setHasPermission] = useState(false);
   const [groupsData, setGroupsData] = useState([]);
+  // { data: streak_data, validation: streak_validation } from /v1/streak/*
+  const [streak, setStreak] = useState(null);
+  const [streakError, setStreakError] = useState(null);
 
   async function initializeApp() {
     const token = await SecureStore.getItemAsync("jwt_token");
@@ -62,6 +65,7 @@ export default function AppDataProvider({ children }) {
       }),
       fetchScreenTimeData(token, true),
       fetchGroups(token),
+      syncStreak(token),
     ]);
 
     if (validateRes.status === "fulfilled") {
@@ -185,6 +189,45 @@ export default function AppDataProvider({ children }) {
     }
   }
 
+  // The backend updates the streak at most once per day; calling sync again
+  // on the same day just returns the current state.
+  async function streakRequest(path, token) {
+    const res = await fetch(`${API_BASE}/v1/streak/${path}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body?.error || `Status ${res.status}`);
+    const result = {
+      data: body.data?.streak_data ?? null,
+      validation: body.data?.streak_validation ?? null,
+    };
+    setStreak(result);
+    setStreakError(null);
+    return result;
+  }
+
+  async function syncStreak(token) {
+    try {
+      const t = token ?? (await SecureStore.getItemAsync("jwt_token"));
+      if (!t) return null;
+      return await streakRequest("sync", t);
+    } catch (err) {
+      setStreakError(err.message);
+      return null;
+    }
+  }
+
+  // Uses shields to unfreeze the streak. If there are not enough shields the
+  // backend resets the streak (and shields) to 0.
+  async function repairStreak() {
+    const token = await SecureStore.getItemAsync("jwt_token");
+    return streakRequest("repair", token);
+  }
+
   async function refetchGroups() {
     const token = await SecureStore.getItemAsync("jwt_token");
     await fetchGroups(token);
@@ -199,6 +242,10 @@ export default function AppDataProvider({ children }) {
         todayIndex,
         hasPermission,
         groupsData,
+        streak,
+        streakError,
+        syncStreak,
+        repairStreak,
         initializeApp,
         refetchScreenTime,
         refetchGroups,

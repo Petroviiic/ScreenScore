@@ -1523,3 +1523,147 @@ export const notificationStyles = StyleSheet.create({
     fontWeight: "700",
   },
 });
+
+export const streakStyles = StyleSheet.create({
+  card: {
+    marginHorizontal: 20,
+    marginBottom: 20,
+    padding: 18,
+    borderRadius: 20,
+    backgroundColor: "#13131F",
+    borderWidth: 1,
+    borderColor: "#1F1F2E",
+  },
+  cardFrozen: {
+    backgroundColor: "#60A5FA12",
+    borderColor: "#60A5FA40",
+  },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  flameWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: "#F59E0B1F",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  flameWrapFrozen: {
+    backgroundColor: "#60A5FA26",
+  },
+  flame: {
+    fontSize: 28,
+  },
+  main: {
+    flex: 1,
+  },
+  label: {
+    color: "#9090A8",
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+  },
+  countRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 6,
+    marginTop: 2,
+  },
+  count: {
+    color: "#FFFFFF",
+    fontSize: 30,
+    fontWeight: "800",
+  },
+  countUnit: {
+    color: "#9090A8",
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  infoBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "#252532",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  infoText: {
+    color: "#9090A8",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  recordBadge: {
+    alignSelf: "flex-start",
+    marginTop: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: "#F59E0B22",
+  },
+  recordText: {
+    color: "#F59E0B",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  statsRow: {
+    flexDirection: "row",
+    marginTop: 16,
+    gap: 8,
+  },
+  stat: {
+    flex: 1,
+    backgroundColor: "#13131C",
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+  },
+  statLabel: {
+    color: "#55556A",
+    fontSize: 11,
+    fontWeight: "600",
+    marginBottom: 3,
+  },
+  statValue: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  frozenBox: {
+    marginTop: 16,
+  },
+  frozenText: {
+    color: "#C7D2FE",
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 12,
+  },
+  repairBtn: {
+    backgroundColor: "#60A5FA",
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  resetBtn: {
+    backgroundColor: "#E05555",
+  },
+  repairBtnText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  errorText: {
+    color: "#9090A8",
+    fontSize: 13,
+    marginTop: 4,
+  },
+  retryText: {
+    color: "#7C6EF5",
+    fontSize: 13,
+    fontWeight: "600",
+    marginTop: 8,
+  },
+});
