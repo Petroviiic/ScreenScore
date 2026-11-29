@@ -97,14 +97,11 @@ func (app *Application) PointsWorker() {
 	ticker := time.NewTicker(app.config.points.PointsTickerTime)
 
 	go func() {
-		for {
-			select {
-			case <-ticker.C:
-				fmt.Println("points worker tick")
-				app.ProcessWeeklyRewards()
-			default:
-				_ = 1
-			}
+		defer ticker.Stop()
+
+		for range ticker.C {
+			fmt.Println("points worker tick")
+			app.ProcessWeeklyRewards()
 		}
 	}()
 }

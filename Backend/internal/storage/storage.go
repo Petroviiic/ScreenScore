@@ -12,6 +12,7 @@ var (
 	ERROR_DUPLICATE_KEY_VALUE     = errors.New("record already exists")
 	ERROR_NOT_ENOUGH_POINTS_FUNDS = errors.New("not enough funds")
 	ERROR_ALREADY_OWN_MESSAGE     = errors.New("you already own the message")
+	ERR_NOT_GROUP_MEMBER          = errors.New("user is not member of the provided group")
 )
 
 type SQLCommon interface {
@@ -38,13 +39,15 @@ type Storage struct {
 	}
 	GroupStorage interface {
 		CheckIfMember(context.Context, int64, string) bool
-		CreateGroup(context.Context, string) (string, error)
+		CreateGroup(context.Context, string, int64) (string, error)
 		GetGroupMembersExclusive(context.Context, string, int64) ([]int, error)
+		GetGroupMembers(context.Context, string) ([]*GroupMember, error)
 		JoinGroup(ctx context.Context, userId int64, inviteCode string) (string, error)
 		LeaveGroup(ctx context.Context, userId int64, groupId string) error
 		KickUser(context.Context, int64, string) error
 		GetUserGroups(ctx context.Context, userID int64) ([]*Group, error)
 		SetGroupGoal(ctx context.Context, goal float64, groupID string) error
+		CheckIfAdmin(ctx context.Context, userId int64, groupId string) (bool, error)
 	}
 	DeviceStorage interface {
 		Update(ctx context.Context, userId int64, deviceId string, pushToken string) error

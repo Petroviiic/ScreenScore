@@ -43,16 +43,16 @@ func main() {
 		},
 		ratelimiter: rateLimiterConfig{
 			authFixedWindow: fixedWindowLimiterConfig{
-				limit:  15,
+				limit:  30, //15
 				window: 3 * time.Minute,
 			},
 			apiFixedWindow: fixedWindowLimiterConfig{
-				limit:  10,
+				limit:  100, //10
 				window: 1 * time.Minute,
 			},
 			tokenBucket: tokenBucketLimiterConfig{
-				limit:           15,
-				tokensPerMinute: 5,
+				limit:           200, //15
+				tokensPerMinute: 60,  //5
 			},
 		},
 		notifications: notificationsConfig{

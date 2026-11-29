@@ -186,6 +186,32 @@ paths:
       summary: Create new group
       tags:
       - groups
+  /groups/get_group_members/{groupId}:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Group id (URL parameter)
+        in: path
+        name: groupId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Retrieves group members
+      tags:
+      - groups
   /groups/get_user_groups:
     get:
       produces:
@@ -243,7 +269,7 @@ paths:
     post:
       consumes:
       - application/json
-      description: Anyone can kick another group member
+      description: Only admins can kick other members
       parameters:
       - description: Payload with user to kick and group id
         in: body
@@ -255,8 +281,20 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: User successfully kicked from the group
+        "400":
+          description: Invalid request payload or cannot kick yourself
+          schema:
+            additionalProperties:
+              type: string
+            type: object
         "403":
+          description: Forbidden - User is not an admin of this group
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
           description: User with given id is not a member of the group
           schema:
             additionalProperties:

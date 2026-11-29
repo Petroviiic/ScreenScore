@@ -38,7 +38,8 @@ func (app *Application) StreakLogic(w http.ResponseWriter, r *http.Request, isRe
 		}
 	}
 
-	if !validation.StreakFrozen || (validation.StreakFrozen && isRepair) {
+	// if !validation.StreakFrozen || (validation.StreakFrozen && isRepair) {
+	if validation.ShouldSaveInDb {
 		log.Println("streak update")
 		if err := app.storage.UserStreakStorage.SaveStreak(ctx, userID, data); err != nil {
 			app.internalServerErrorJson(w, r, err)
@@ -109,19 +110,21 @@ func (app *Application) RepairStreak(w http.ResponseWriter, r *http.Request) {
 }
 
 type StreakValidation struct {
-	ShieldsNeeded int  `json:"shields_needed"`
-	StreakFrozen  bool `json:"streak_frozen"`
-	IsNewRecord   bool `json:"is_new_record"`
-	StreakLost    bool `json:"streak_lost"`
+	ShieldsNeeded  int  `json:"shields_needed"`
+	StreakFrozen   bool `json:"streak_frozen"`
+	IsNewRecord    bool `json:"is_new_record"`
+	StreakLost     bool `json:"streak_lost"`
+	ShouldSaveInDb bool `json:"-"`
 }
 
 func (app *Application) ValidateStreak(ctx context.Context, data *storage.StreakData, userID int64, repair bool) (*StreakValidation, error) {
 	response := &StreakValidation{
-		ShieldsNeeded: 0,
-		StreakFrozen:  false,
-		IsNewRecord:   false,
+		ShieldsNeeded:  0,
+		StreakFrozen:   false,
+		IsNewRecord:    false,
+		ShouldSaveInDb: false,
 	}
-	if isToday(data.LastUpdatedAt) {
+	if app.isToday(data.LastUpdatedAt) {
 		return response, nil
 	}
 
@@ -129,20 +132,22 @@ func (app *Application) ValidateStreak(ctx context.Context, data *storage.Streak
 	lastUpdate := data.LastUpdatedAt.UTC().Truncate(24 * time.Hour)
 	dayDifference := int(today.Sub(lastUpdate).Hours() / 24)
 
-	yesterdayScreenTime, err := app.storage.StatsStorage.GetUserScreenTimeForDay(ctx, today.AddDate(0, 0, -1), userID)
-	if err != nil {
-		return nil, err
-	}
-
 	if dayDifference > 1 {
 		response.ShieldsNeeded = dayDifference - 1
 		response.StreakFrozen = true
 	}
 
 	if !response.StreakFrozen {
+		yesterdayScreenTime, err := app.storage.StatsStorage.GetUserScreenTimeForDay(ctx, today.AddDate(0, 0, -1), userID)
+		if err != nil {
+			return nil, err
+		}
+
 		lastYear, lastWeek := app.clock.Now().AddDate(0, 0, -7).ISOWeek()
 		ws, we := GetWeekRange(lastYear, lastWeek)
+
 		fmt.Println(ws, we, yesterdayScreenTime, lastYear, lastWeek)
+
 		if lastWeek != data.WeekNumber || lastYear != data.YearNumber {
 			weekStart, weekEnd := GetWeekRange(lastYear, lastWeek)
 			screentime, err := app.storage.StatsStorage.GetUserAverageScreenTimeForWeek(ctx, weekStart, weekEnd, userID)
@@ -167,12 +172,14 @@ func (app *Application) ValidateStreak(ctx context.Context, data *storage.Streak
 				}
 			}
 
-			data.LastUpdatedAt = time.Now().UTC()
+			data.LastUpdatedAt = app.clock.Now().UTC()
 
 			if data.CurrentStreak > data.AllTimeHigh {
 				data.AllTimeHigh = data.CurrentStreak
 				response.IsNewRecord = true
 			}
+
+			response.ShouldSaveInDb = true
 		}
 	}
 
@@ -180,20 +187,25 @@ func (app *Application) ValidateStreak(ctx context.Context, data *storage.Streak
 		if data.ShieldCount >= response.ShieldsNeeded {
 			data.ShieldCount -= response.ShieldsNeeded
 			response.StreakFrozen = false
-			data.LastUpdatedAt = time.Now().UTC()
+			data.LastUpdatedAt = app.clock.Now().UTC()
+
+			response.ShouldSaveInDb = true
 		} else {
 			//fmt.Errorf("not enough shields to repair, have %d, need %d", data.ShieldCount, response.ShieldsNeeded)
 			data.CurrentStreak = 0
 			data.ShieldCount = 0
-			data.LastUpdatedAt = time.Now().UTC()
+			data.LastUpdatedAt = app.clock.Now().UTC()
+
+			response.ShouldSaveInDb = true
+
 			return response, NOT_ENOUGH_SHIELDS_TO_REPAIR_ERROR
 		}
 	}
 	return response, nil
 }
 
-func isToday(t time.Time) bool {
-	now := time.Now().UTC()
+func (app *Application) isToday(t time.Time) bool {
+	now := app.clock.Now()
 	y1, m1, d1 := t.Date()
 	y2, m2, d2 := now.Date()
 	return y1 == y2 && m1 == m2 && d1 == d2
