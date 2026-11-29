@@ -34,6 +34,8 @@ type GroupData struct {
 // @Failure      500        {object}  map[string]string "Internal server error"
 // @Router       /groups/create/{groupName} [post]
 func (app *Application) CreateGroup(w http.ResponseWriter, r *http.Request) {
+	userID := GetUserFromContext(r)
+
 	groupName := chi.URLParam(r, "groupName")
 
 	if !isValidString(groupName, app.config.maxGroupNameLen) {
@@ -41,7 +43,7 @@ func (app *Application) CreateGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	inviteCode, err := app.storage.GroupStorage.CreateGroup(r.Context(), groupName)
+	inviteCode, err := app.storage.GroupStorage.CreateGroup(r.Context(), groupName, userID)
 
 	if err != nil {
 		app.internalServerErrorJson(w, r, err)
@@ -130,34 +132,51 @@ type KickUserPayload struct {
 
 // KickUser godoc
 // @Summary      Kick user
-// @Description  Anyone can kick another group member
+// @Description  Only admins can kick other members
 // @Tags         groups
 // @Security     BearerAuth
 // @Accept       json
 // @Produce      json
 // @Param        payload  body      KickUserPayload  true  "Payload with user to kick and group id"
-// @Success      200
-// @Failure      403        {object}  map[string]string "User with given id is not a member of the group"
-// @Failure      500        {object}  map[string]string "Internal server error"
-// @Router       /groups/kick	[post]
+// @Success      200      "User successfully kicked from the group"
+// @Failure      400      {object}  map[string]string "Invalid request payload or cannot kick yourself"
+// @Failure      403      {object}  map[string]string "Forbidden - User is not an admin of this group"
+// @Failure      404      {object}  map[string]string "User with given id is not a member of the group"
+// @Failure      500      {object}  map[string]string "Internal server error""
+// @Router       /groups/kick [post]
 func (app *Application) KickUser(w http.ResponseWriter, r *http.Request) {
 	var payload KickUserPayload
 	if err := readJson(w, r, &payload); err != nil {
 		app.badRequestResponse(w, r, err)
 		return
 	}
-
 	ctx := r.Context()
-	if !app.storage.GroupStorage.CheckIfMember(ctx, payload.UserToKickID, payload.GroupID) {
-		log.Printf("user with id: %d is not a member of group with id: %s", payload.UserToKickID, payload.GroupID)
-		app.forbiddenResponse(w, r)
+	userID := GetUserFromContext(r)
+
+	if payload.UserToKickID == userID {
+		app.badRequestResponse(w, r, fmt.Errorf("cannot kick yourself, use leave group instead"))
 		return
 	}
-	if err := app.storage.GroupStorage.KickUser(ctx, payload.UserToKickID, payload.GroupID); err != nil {
+
+	isAdmin, err := app.storage.GroupStorage.CheckIfAdmin(ctx, userID, payload.GroupID)
+	if err != nil {
 		app.internalServerErrorJson(w, r, err)
 		return
 	}
+	if !isAdmin {
+		log.Printf("user %d is not an admin of group %s", userID, payload.GroupID)
+		app.forbiddenResponse(w, r)
+		return
+	}
 
+	if err := app.storage.GroupStorage.KickUser(ctx, payload.UserToKickID, payload.GroupID); err != nil {
+		if errors.Is(err, storage.ERR_NOT_GROUP_MEMBER) {
+			app.notFoundResponse(w, r, err)
+			return
+		}
+		app.internalServerErrorJson(w, r, err)
+		return
+	}
 	if err := jsonResponse(w, http.StatusOK, nil); err != nil {
 		app.internalServerErrorJson(w, r, err)
 		return
@@ -176,6 +195,32 @@ func (app *Application) GetUserGroups(w http.ResponseWriter, r *http.Request) {
 	userID := GetUserFromContext(r)
 
 	groups, err := app.storage.GroupStorage.GetUserGroups(r.Context(), userID)
+
+	if err != nil {
+		app.internalServerErrorJson(w, r, err)
+		return
+	}
+
+	if err := jsonResponse(w, http.StatusOK, groups); err != nil {
+		app.internalServerErrorJson(w, r, err)
+		return
+	}
+}
+
+// GetGroupMembers godoc
+// @Summary      Retrieves group members
+// @Tags         groups
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        groupId  path      string  true  "Group id (URL parameter)"
+// @Success      200
+// @Failure      500        {object}  map[string]string "Internal server error"
+// @Router       /groups/get_group_members/{groupId}	[post]
+func (app *Application) GetGroupMembers(w http.ResponseWriter, r *http.Request) {
+	groupId := chi.URLParam(r, "groupId")
+
+	groups, err := app.storage.GroupStorage.GetGroupMembers(r.Context(), groupId)
 
 	if err != nil {
 		app.internalServerErrorJson(w, r, err)
@@ -212,8 +257,14 @@ func (app *Application) SetGroupGoal(w http.ResponseWriter, r *http.Request) {
 	}
 	userID := GetUserFromContext(r)
 	ctx := r.Context()
-	if !app.storage.GroupStorage.CheckIfMember(ctx, userID, payload.GroupID) {
-		log.Printf("user with id: %d is not a member of group with id: %s", userID, payload.GroupID)
+
+	isAdmin, err := app.storage.GroupStorage.CheckIfAdmin(ctx, userID, payload.GroupID)
+	if err != nil {
+		app.internalServerErrorJson(w, r, err)
+		return
+	}
+	if !isAdmin {
+		log.Printf("user %d is not an admin of group %s", userID, payload.GroupID)
 		app.forbiddenResponse(w, r)
 		return
 	}

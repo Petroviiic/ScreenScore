@@ -165,6 +165,7 @@ func (app *Application) mount() http.Handler {
 			r.Post("/leave/{groupId}", app.LeaveGroup)
 			r.Post("/kick", app.KickUser)
 			r.Get("/get_user_groups", app.GetUserGroups)
+			r.Post("/get_group_members/{groupId}", app.GetGroupMembers)
 			r.Post("/set_group_goal", app.SetGroupGoal)
 		})
 

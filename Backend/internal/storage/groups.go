@@ -14,11 +14,25 @@ type GroupStorage struct {
 	db *sql.DB
 }
 
+type GroupRole string
+
 type Group struct {
 	ID         string `json:"id"`
 	Name       string `json:"name"`
 	InviteCode string `json:"invite_code"`
 	CreatedAt  string `json:"created_at"`
+}
+
+const (
+	RoleAdmin  GroupRole = "admin"
+	RoleMember GroupRole = "member"
+)
+
+type GroupMember struct {
+	GroupId  string    `json:"group_id"`
+	UserID   int64     `json:"user_id"`
+	Username string    `json:"username"`
+	Role     GroupRole `json:"role"`
 }
 
 func (g *GroupStorage) CheckIfMember(ctx context.Context, userId int64, groupId string) bool {
@@ -47,6 +61,32 @@ func (g *GroupStorage) CheckIfMember(ctx context.Context, userId int64, groupId 
 	return isMember
 }
 
+func (g *GroupStorage) CheckIfAdmin(ctx context.Context, userId int64, groupId string) (bool, error) {
+	query := `
+		SELECT EXISTS(
+			SELECT 1
+			FROM group_members
+			WHERE group_id = $1 AND user_id = $2 AND role = $3
+		);
+	`
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	var isAdmin bool
+	err := g.db.QueryRowContext(
+		ctx,
+		query,
+		groupId,
+		userId,
+		RoleAdmin,
+	).Scan(&isAdmin)
+
+	if err != nil {
+		return false, err
+	}
+	return isAdmin, nil
+}
+
 func RandomInviteCode(desiredLen int) string {
 	b := make([]byte, desiredLen)
 	for i := range b {
@@ -54,25 +94,43 @@ func RandomInviteCode(desiredLen int) string {
 	}
 	return string(b)
 }
-func (g *GroupStorage) CreateGroup(ctx context.Context, groupName string) (string, error) {
-	query := `
-				INSERT INTO groups (name, invite_code) VALUES ($1, $2);
-			`
-
+func (g *GroupStorage) CreateGroup(ctx context.Context, groupName string, userId int64) (string, error) {
 	inviteCode := RandomInviteCode(10)
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	_, err := g.db.ExecContext(
-		ctx,
-		query,
-		groupName,
-		inviteCode,
-	)
 
+	err := NewTx(ctx, g.db, func(tx *sql.Tx) error {
+		query := `
+					INSERT INTO groups (name, invite_code) VALUES ($1, $2) RETURNING id;
+				`
+		var groupID string
+
+		err := tx.QueryRowContext(
+			ctx,
+			query,
+			groupName,
+			inviteCode,
+		).Scan(&groupID)
+
+		if err != nil {
+			return err
+		}
+
+		addAdminQuery := `
+			INSERT INTO group_members (group_id, user_id, role)
+			VALUES ($1, $2, $3);
+		`
+		_, err = tx.ExecContext(ctx, addAdminQuery, groupID, userId, RoleAdmin)
+		if err != nil {
+			return err
+		}
+
+		return nil
+	})
 	if err != nil {
 		return "", err
 	}
-
 	return inviteCode, nil
 }
 
@@ -105,27 +163,115 @@ func (g *GroupStorage) JoinGroup(ctx context.Context, userId int64, inviteCode s
 }
 
 func (g *GroupStorage) LeaveGroup(ctx context.Context, userId int64, groupId string) error {
-	query := `
-		DELETE FROM group_members WHERE group_id = $1 AND user_id = $2;
-	`
-
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	_, err := g.db.ExecContext(
+	return NewTx(ctx, g.db, func(tx *sql.Tx) error {
+		var role GroupRole
+		deleteQuery := `
+			DELETE FROM group_members
+			WHERE group_id = $1 AND user_id = $2
+			RETURNING role;
+		`
+		err := tx.QueryRowContext(
+			ctx,
+			deleteQuery,
+			groupId,
+			userId,
+		).Scan(&role)
+
+		if err != nil {
+			return err
+		}
+
+		if role != RoleAdmin {
+			return nil
+		}
+
+		var otherAdminsCount int
+		countAdminsQuery := `
+			SELECT COUNT(*)
+			FROM group_members
+			WHERE group_id = $1 AND role = $2;
+		`
+		if err := tx.QueryRowContext(
+			ctx,
+			countAdminsQuery,
+			groupId,
+			RoleAdmin,
+		).Scan(&otherAdminsCount); err != nil {
+			return err
+		}
+
+		if otherAdminsCount > 0 {
+			return nil
+		}
+
+		promoteQuery := `
+			UPDATE group_members
+			SET role = $1
+			WHERE user_id = (
+				SELECT user_id
+				FROM group_members
+				WHERE group_id = $2
+				ORDER BY joined_at ASC
+				LIMIT 1
+			) AND group_id = $2;
+		`
+		res, err := tx.ExecContext(
+			ctx,
+			promoteQuery,
+			RoleAdmin,
+			groupId,
+		)
+		if err != nil {
+			return err
+		}
+
+		rowsAffected, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+
+		if rowsAffected == 0 {
+			deleteEmptyGroupQuery := `DELETE FROM groups WHERE id = $1;`
+
+			_, err = tx.ExecContext(
+				ctx,
+				deleteEmptyGroupQuery,
+				groupId,
+			)
+			return err
+		}
+
+		return nil
+	})
+}
+
+func (g *GroupStorage) KickUser(ctx context.Context, userId int64, groupId string) error {
+	query := `
+		DELETE FROM group_members
+		WHERE user_id = $1 AND group_id = $2;
+	`
+	res, err := g.db.ExecContext(
 		ctx,
 		query,
-		groupId,
 		userId,
+		groupId,
 	)
 	if err != nil {
 		return err
 	}
-	return nil
-}
 
-func (g *GroupStorage) KickUser(ctx context.Context, userId int64, groupId string) error {
-	return g.LeaveGroup(ctx, userId, groupId)
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return ERR_NOT_GROUP_MEMBER
+	}
+
+	return nil
 }
 
 func (g *GroupStorage) GetGroupMembersExclusive(ctx context.Context, groupId string, excludeId int64) ([]int, error) {
@@ -162,6 +308,45 @@ func (g *GroupStorage) GetGroupMembersExclusive(ctx context.Context, groupId str
 
 	return ids, nil
 
+}
+
+func (g *GroupStorage) GetGroupMembers(ctx context.Context, groupID string) ([]*GroupMember, error) {
+	query := `
+				SELECT group_id, user_id, username, role
+				FROM group_members gm
+				JOIN users u ON gm.user_id = u.id
+				WHERE group_id = $1;
+				`
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	rows, err := g.db.QueryContext(
+		ctx,
+		query,
+		groupID,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var members []*GroupMember
+	for rows.Next() {
+		member := &GroupMember{}
+		err := rows.Scan(
+			&member.GroupId,
+			&member.UserID,
+			&member.Username,
+			&member.Role,
+		)
+		if err != nil {
+			return nil, err
+		}
+		members = append(members, member)
+	}
+
+	return members, nil
 }
 
 func (g *GroupStorage) GetUserGroups(ctx context.Context, userID int64) ([]*Group, error) {
