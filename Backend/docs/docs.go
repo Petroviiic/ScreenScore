@@ -70,6 +70,48 @@ const docTemplate = `{
                 }
             }
         },
+        "/groups/get_group_members/{groupId}": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "groups"
+                ],
+                "summary": "Retrieves group members",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Group id (URL parameter)",
+                        "name": "groupId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/groups/get_user_groups": {
             "get": {
                 "security": [
@@ -162,7 +204,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Anyone can kick another group member",
+                "description": "Only admins can kick other members",
                 "consumes": [
                     "application/json"
                 ],
@@ -186,9 +228,27 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "User successfully kicked from the group"
+                    },
+                    "400": {
+                        "description": "Invalid request payload or cannot kick yourself",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
                     },
                     "403": {
+                        "description": "Forbidden - User is not an admin of this group",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
                         "description": "User with given id is not a member of the group",
                         "schema": {
                             "type": "object",
