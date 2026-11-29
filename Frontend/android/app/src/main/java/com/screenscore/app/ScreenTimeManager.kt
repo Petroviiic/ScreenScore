@@ -35,6 +35,12 @@ enum class AppCategory(val label: String) {
     OTHER("Other")
 }
 
+// totalMs is the sum of ALL apps that day, apps is only the top list
+data class DayStats(
+    val totalMs: Long,
+    val apps: List<AppUsageData>
+)
+
 data class DailyStats(
     val totalTimeMs: Long,
     val goalMs: Long,
@@ -275,22 +281,24 @@ object ScreenTimeManager {
 
         val weeklyData = (6 downTo 0).map { daysAgo ->
             if (daysAgo == 0) totalToday
-            else {
-                val dayStart = midnightDaysAgo(daysAgo)
-                val dayEnd = midnightDaysAgo(daysAgo - 1)
-                calcUsageFromEvents(context, dayStart, dayEnd)
-                    .values.sum().coerceAtMost(TimeUnit.HOURS.toMillis(16))
-            }
+            else getDayStats(context, daysAgo).totalMs
         }
 
         return DailyStats(totalToday, TimeUnit.HOURS.toMillis(4), appDataList, weeklyData)
     }
 
     fun getAppsForDay(context: Context, daysAgo: Int): List<AppUsageData> {
+        return getDayStats(context, daysAgo).apps
+    }
+
+    fun getDayStats(context: Context, daysAgo: Int): DayStats {
         val startMs = midnightDaysAgo(daysAgo)
         val endMs = if (daysAgo == 0) System.currentTimeMillis() else midnightDaysAgo(daysAgo - 1)
         val usage = calcUsageFromEvents(context, startMs, endMs)
-        return buildAppList(context, usage)
+        return DayStats(
+            usage.values.sum().coerceAtMost(TimeUnit.HOURS.toMillis(16)),
+            buildAppList(context, usage)
+        )
     }
 
     fun getDemoStats(): DailyStats {

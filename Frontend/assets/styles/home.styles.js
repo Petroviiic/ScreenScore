@@ -65,6 +65,12 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: 24,
   },
+  headerBell: {
+    position: "absolute",
+    top: 58,
+    right: 24,
+    zIndex: 1,
+  },
   headerSub: {
     color: "#7C6EF5",
     fontSize: 13,
@@ -111,12 +117,13 @@ export const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 24,
   },
+
   barCol: {
     alignItems: "center",
     flex: 1,
   },
   barValue: {
-    color: "transparent",
+    color: "#9090A8",
     fontSize: 9,
     fontWeight: "700",
     marginBottom: 4,
@@ -234,6 +241,12 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: 12,
   },
+  appIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    marginRight: 12,
+  },
   appRankText: {
     color: "#000000",
     fontSize: 13,
@@ -338,8 +351,12 @@ export const loginStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#0A0A0F",
+  },
+  scroll: {
+    flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: 28,
+    paddingVertical: 24,
   },
   header: {
     alignItems: "center",
@@ -842,6 +859,97 @@ export const groupsStyles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
+  lbHeader: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 6,
+  },
+  lbTitle: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#fff",
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+  },
+  lbSubtitle: {
+    fontSize: 11,
+    color: "#55556A",
+  },
+  lbRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginHorizontal: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 10,
+    borderRadius: 12,
+    gap: 10,
+  },
+  lbRowMe: {
+    backgroundColor: "#7C6EF512",
+  },
+  lbRank: {
+    width: 30,
+    alignItems: "center",
+  },
+  lbMedal: {
+    fontSize: 20,
+  },
+  lbRankText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#55556A",
+  },
+  lbInfo: {
+    flex: 1,
+  },
+  lbNameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  lbTrack: {
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: "#252532",
+    marginTop: 7,
+    overflow: "hidden",
+  },
+  lbFill: {
+    height: "100%",
+    borderRadius: 3,
+    backgroundColor: "#7C6EF5",
+  },
+  lbFillFirst: {
+    backgroundColor: "#4ADE80",
+  },
+  lbAgo: {
+    fontSize: 11,
+    color: "#55556A",
+    marginTop: 5,
+  },
+  lbRight: {
+    alignItems: "flex-end",
+    gap: 6,
+  },
+  lbTime: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#fff",
+  },
+  lbKickBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: "#E0555520",
+    borderWidth: 1,
+    borderColor: "#E0555540",
+  },
+  meBadgeText: {
+    color: "#00E5A0",
+  },
   kickBtn: {
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -857,6 +965,76 @@ export const groupsStyles = StyleSheet.create({
   },
 
   // Leave button
+  sendBtn: {
+    marginHorizontal: 12,
+    marginTop: 8,
+    paddingVertical: 12,
+    borderRadius: 10,
+    backgroundColor: "#7C6EF5",
+    alignItems: "center",
+  },
+  sendBtnText: {
+    fontSize: 14,
+    color: "#fff",
+    fontWeight: "600",
+  },
+  presetList: {
+    maxHeight: 360,
+  },
+  presetItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#0F0F14",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#2A2A38",
+    borderLeftWidth: 3,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    marginBottom: 8,
+  },
+  presetText: {
+    flex: 1,
+    color: "#fff",
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  presetRarity: {
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+  },
+  cardActions: {
+    flexDirection: "row",
+    gap: 8,
+    margin: 12,
+    marginTop: 8,
+  },
+  cardActionBtn: {
+    flex: 1,
+    margin: 0,
+    marginTop: 0,
+  },
+  goalBtn: {
+    paddingVertical: 12,
+    borderRadius: 10,
+    backgroundColor: "#7C6EF515",
+    borderWidth: 1,
+    borderColor: "#7C6EF540",
+    alignItems: "center",
+  },
+  goalBtnText: {
+    fontSize: 14,
+    color: "#7C6EF5",
+    fontWeight: "600",
+  },
+  modalHint: {
+    fontSize: 13,
+    color: "#9090A8",
+    lineHeight: 18,
+    marginBottom: 12,
+  },
   leaveBtn: {
     margin: 12,
     marginTop: 8,
@@ -874,6 +1052,9 @@ export const groupsStyles = StyleSheet.create({
   },
 
   // Modal
+  modalKeyboard: {
+    flex: 1,
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: "#000000cc",
@@ -935,5 +1116,410 @@ export const groupsStyles = StyleSheet.create({
     color: "#fff",
     fontWeight: "700",
     fontSize: 16,
+  },
+});
+
+// shop styles
+// Ista paleta kao Home i Groups: pozadina #0F0F14, kartice #1A1A24,
+// ivice #252532, akcenat #7C6EF5, sporedni tekst #9090A8
+export const shopStyles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: "#0F0F14",
+  },
+
+  // Header
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingTop: 56,
+    paddingBottom: 12,
+  },
+  headerTitle: {
+    fontSize: 28,
+    fontWeight: "700",
+    color: "#FFFFFF",
+    letterSpacing: -0.5,
+  },
+  headerSub: {
+    fontSize: 13,
+    color: "#9090A8",
+    marginTop: 2,
+  },
+  pointsChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#1A1A24",
+    borderWidth: 1,
+    borderColor: "#2A2A38",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  coinEmoji: {
+    fontSize: 16,
+  },
+  pointsText: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+
+  // Filter tabs (segmentirana kontrola, sve u jednom redu)
+  filterRow: {
+    flexDirection: "row",
+    marginHorizontal: 16,
+    marginTop: 4,
+    marginBottom: 4,
+    padding: 4,
+    gap: 4,
+    backgroundColor: "#1A1A24",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#252532",
+  },
+  filterTab: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+  },
+  filterLabel: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#9090A8",
+  },
+  filterCountText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#55556A",
+    marginTop: 2,
+  },
+
+  // List
+  list: {
+    padding: 16,
+    paddingBottom: 32,
+  },
+
+  // Card
+  card: {
+    backgroundColor: "#1A1A24",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#252532",
+    overflow: "hidden",
+    marginBottom: 12,
+  },
+  cardOwned: {
+    opacity: 0.6,
+  },
+  rarityBar: {
+    height: 3,
+    width: "100%",
+  },
+  cardHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 4,
+  },
+  rarityBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  rarityIcon: {
+    fontSize: 11,
+  },
+  rarityLabel: {
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 1,
+  },
+  ownedBadge: {
+    backgroundColor: "#4ADE8022",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  ownedText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#4ADE80",
+    letterSpacing: 0.8,
+  },
+
+  // Message
+  messageText: {
+    fontSize: 16,
+    fontWeight: "500",
+    color: "#FFFFFF",
+    fontStyle: "italic",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    lineHeight: 22,
+  },
+  messageTextOwned: {
+    color: "#9090A8",
+  },
+
+  // Footer
+  cardFooter: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    paddingTop: 4,
+  },
+  buyButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 12,
+    paddingVertical: 11,
+    backgroundColor: "#7C6EF5",
+  },
+  buyButtonOwned: {
+    backgroundColor: "#22222E",
+  },
+  coinIcon: {
+    fontSize: 15,
+  },
+  buyButtonText: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  ownedFooterText: {
+    fontSize: 13,
+    color: "#9090A8",
+    fontWeight: "500",
+  },
+
+  // States
+  centered: {
+    flex: 1,
+    backgroundColor: "#0F0F14",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 10,
+  },
+  loadingText: {
+    color: "#9090A8",
+    fontSize: 14,
+    marginTop: 8,
+  },
+  errorIcon: {
+    fontSize: 40,
+  },
+  errorTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#F87171",
+  },
+  errorSub: {
+    fontSize: 13,
+    color: "#9090A8",
+    textAlign: "center",
+    paddingHorizontal: 32,
+  },
+  retryBtn: {
+    marginTop: 12,
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    backgroundColor: "#7C6EF5",
+    borderRadius: 12,
+  },
+  retryText: {
+    color: "#FFFFFF",
+    fontWeight: "600",
+  },
+
+  // Empty
+  emptyState: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 8,
+  },
+  emptyIcon: {
+    fontSize: 48,
+    marginBottom: 8,
+  },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  emptySub: {
+    fontSize: 14,
+    color: "#666",
+    textAlign: "center",
+  },
+});
+
+export const notificationStyles = StyleSheet.create({
+  bell: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#1A1A24",
+    borderWidth: 1,
+    borderColor: "#252532",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bellIcon: {
+    fontSize: 20,
+  },
+  bellBadge: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    backgroundColor: "#E05555",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#0D0D14",
+  },
+  bellBadgeText: {
+    color: "#fff",
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  overlay: {
+    flex: 1,
+    backgroundColor: "#000000cc",
+    justifyContent: "flex-end",
+  },
+  sheet: {
+    backgroundColor: "#1A1A24",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    paddingBottom: 40,
+    borderTopWidth: 1,
+    borderColor: "#2A2A38",
+    maxHeight: "80%",
+  },
+  sheetHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 16,
+  },
+  sheetTitle: {
+    flex: 1,
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#fff",
+  },
+  markAll: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#7C6EF5",
+  },
+  closeBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#252532",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  closeText: {
+    fontSize: 14,
+    color: "#888",
+  },
+  spinner: {
+    marginVertical: 24,
+  },
+  list: {
+    flexGrow: 0,
+  },
+  empty: {
+    alignItems: "center",
+    paddingVertical: 24,
+  },
+  emptyIcon: {
+    fontSize: 36,
+    marginBottom: 10,
+  },
+  emptyText: {
+    fontSize: 14,
+    color: "#9090A8",
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  item: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#0F0F14",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#2A2A38",
+    padding: 14,
+    marginBottom: 8,
+  },
+  itemBody: {
+    flex: 1,
+  },
+  itemType: {
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+    color: "#7C6EF5",
+    textTransform: "uppercase",
+    marginBottom: 4,
+  },
+  itemMessage: {
+    fontSize: 15,
+    color: "#fff",
+    lineHeight: 20,
+  },
+  itemFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 6,
+  },
+  itemDate: {
+    fontSize: 12,
+    color: "#55556A",
+  },
+  itemPoints: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#4ADE80",
+  },
+  readBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#7C6EF51A",
+    borderWidth: 1,
+    borderColor: "#7C6EF540",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  readBtnText: {
+    color: "#7C6EF5",
+    fontSize: 16,
+    fontWeight: "700",
   },
 });

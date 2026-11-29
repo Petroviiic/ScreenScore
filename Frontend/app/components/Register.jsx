@@ -7,7 +7,6 @@ import {
   StyleSheet,
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   StatusBar,
   ScrollView,
   Alert,
@@ -109,7 +108,8 @@ export default function Register() {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      // Edge-to-edge: Android does not resize for the keyboard, so pad on both
+      behavior="padding"
     >
       <StatusBar barStyle="light-content" backgroundColor="#0A0A0F" />
       <ScrollView
@@ -153,7 +153,7 @@ export default function Register() {
                   autoCorrect={false}
                 />
               </View>
-            )
+            ),
           )}
 
           <View style={styles.inputWrapper}>
