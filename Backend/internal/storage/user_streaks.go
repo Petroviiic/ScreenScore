@@ -39,7 +39,7 @@ func (s *UserStreakStorage) GetStreakData(ctx context.Context, userID int64) (*S
 		;`
 
 	now := time.Now().UTC()
-	lastWeek, lastYear := now.AddDate(0, 0, -7).ISOWeek()
+	lastYear, lastWeek := now.AddDate(0, 0, -7).ISOWeek()
 
 	data := &StreakData{
 		CurrentStreak:   0,
