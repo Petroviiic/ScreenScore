@@ -191,9 +191,10 @@ func (app *Application) mount() http.Handler {
 		})
 
 		r.Route("/points", func(r chi.Router) {
+			r.Use(app.RatelimiterMiddleware(app.rateLimiters.apiFixedWindow, true))
 			r.Get("/manual-weekly-reward", app.GetWeeklyRewardManually)
-
 		})
+
 		r.Route("/streak", func(r chi.Router) {
 			r.Use(app.TokenAuthMiddleware)
 			r.Use(app.RatelimiterMiddleware(app.rateLimiters.apiFixedWindow, true)) //mzd da ovaj custom ne ide na auth ali aj vidjecu

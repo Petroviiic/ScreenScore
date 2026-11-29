@@ -70,62 +70,58 @@ func (app *Application) StartSilentNotificationWorker() {
 	//i := 0
 	//return
 	go func() {
-		for {
-			select {
-			case <-ticker.C:
-				fmt.Println("requesting data sync")
-				ctx := context.Background()
-				tokens, err := app.storage.DeviceStorage.RequestDeviceSync(ctx, app.config.notifications.silentNotificationBatchSize)
+		for range ticker.C {
+			fmt.Println("requesting data sync")
+			ctx := context.Background()
+			tokens, err := app.storage.DeviceStorage.RequestDeviceSync(ctx, app.config.notifications.silentNotificationBatchSize)
 
-				if err != nil {
-					log.Println("internal server error, couldn't retrieve devices")
-					break
-				}
-				if len(tokens) == 0 {
-					log.Println("no tokens found, waiting for next sync")
-					continue
-				}
-				numBatches := (len(tokens) + app.config.notifications.silentNotificationBatchSize - 1) / app.config.notifications.silentNotificationBatchSize
+			if err != nil {
+				log.Println("internal server error, couldn't retrieve devices")
+				break
+			}
+			if len(tokens) == 0 {
+				log.Println("no tokens found, waiting for next sync")
+				continue
+			}
+			numBatches := (len(tokens) + app.config.notifications.silentNotificationBatchSize - 1) / app.config.notifications.silentNotificationBatchSize
 
-				go func() {
-					for i := 0; i < numBatches; i++ {
-						var messages []*messaging.Message
-						for j := 0; j < app.config.notifications.silentNotificationBatchSize; j++ {
-							index := i*app.config.notifications.silentNotificationBatchSize + j
-							if index >= len(tokens) {
-								log.Println("index > len(tokens), breaking")
-								break
-							}
-							token := tokens[index]
-
-							messages = append(messages, app.GetSilentMessage(ctx, token))
+			go func() {
+				for i := 0; i < numBatches; i++ {
+					var messages []*messaging.Message
+					for j := 0; j < app.config.notifications.silentNotificationBatchSize; j++ {
+						index := i*app.config.notifications.silentNotificationBatchSize + j
+						if index >= len(tokens) {
+							log.Println("index > len(tokens), breaking")
+							break
 						}
+						token := tokens[index]
 
-						batchResponse, err := app.firebase.SendEach(ctx, messages)
-						if err != nil {
-							log.Printf("Batch %d failed: %v", i, err)
-						} else {
-							log.Printf("Batch %d: Success %d, Failure %d", i, batchResponse.SuccessCount, batchResponse.FailureCount)
-						}
+						messages = append(messages, app.GetSilentMessage(ctx, token))
+					}
 
-						for idx, resp := range batchResponse.Responses {
-							if !resp.Success {
-								log.Println("!resp success, ", idx)
-								if messaging.IsUnregistered(resp.Error) {
-									if err := app.storage.DeviceStorage.DeleteFCMToken(messages[idx].Token); err != nil {
-										log.Printf("Token %v is not valid, but couldn't be deleted, error: %v \n", messages[idx].Token, err)
-									}
+					batchResponse, err := app.firebase.SendEach(ctx, messages)
+					if err != nil {
+						log.Printf("Batch %d failed: %v", i, err)
+					} else {
+						log.Printf("Batch %d: Success %d, Failure %d", i, batchResponse.SuccessCount, batchResponse.FailureCount)
+					}
+
+					for idx, resp := range batchResponse.Responses {
+						if !resp.Success {
+							log.Println("!resp success, ", idx)
+							if messaging.IsUnregistered(resp.Error) {
+								if err := app.storage.DeviceStorage.DeleteFCMToken(messages[idx].Token); err != nil {
+									log.Printf("Token %v is not valid, but couldn't be deleted, error: %v \n", messages[idx].Token, err)
 								}
 							}
 						}
-						time.Sleep(app.config.notifications.silentNotificationTimer / time.Duration(numBatches))
 					}
+					time.Sleep(app.config.notifications.silentNotificationTimer / time.Duration(numBatches))
+				}
 
-				}()
-			default:
-				_ = 1
-			}
+			}()
 		}
+
 	}()
 }
 
