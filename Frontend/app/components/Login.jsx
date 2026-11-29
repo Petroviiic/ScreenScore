@@ -60,6 +60,8 @@ export default function Login() {
       }
 
       await SecureStore.setItemAsync("jwt_token", data.data);
+      // The token only contains the user id, so keep the name for the Profile tab
+      await SecureStore.setItemAsync("username", username.trim());
 
       router.replace("/");
     } catch (err) {

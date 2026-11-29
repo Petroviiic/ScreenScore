@@ -228,6 +228,20 @@ export default function AppDataProvider({ children }) {
     return streakRequest("repair", token);
   }
 
+  // There is no logout route on the backend, so logging out only clears the
+  // saved token and the data loaded for this user.
+  async function logout() {
+    await Promise.all([
+      SecureStore.deleteItemAsync("jwt_token"),
+      SecureStore.deleteItemAsync("username"),
+    ]);
+    setIsAuthenticated(false);
+    setWeekData([]);
+    setGroupsData([]);
+    setStreak(null);
+    setStreakError(null);
+  }
+
   async function refetchGroups() {
     const token = await SecureStore.getItemAsync("jwt_token");
     await fetchGroups(token);
@@ -247,6 +261,7 @@ export default function AppDataProvider({ children }) {
         syncStreak,
         repairStreak,
         initializeApp,
+        logout,
         refetchScreenTime,
         refetchGroups,
       }}

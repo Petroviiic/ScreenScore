@@ -1667,3 +1667,166 @@ export const streakStyles = StyleSheet.create({
     marginTop: 8,
   },
 });
+
+export const profileStyles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: "#0F0F14",
+  },
+  scroll: {
+    paddingHorizontal: 20,
+    paddingBottom: 40,
+  },
+  header: {
+    alignItems: "center",
+    paddingTop: 64,
+    paddingBottom: 28,
+  },
+  avatar: {
+    width: 84,
+    height: 84,
+    borderRadius: 28,
+    backgroundColor: "#7C6EF526",
+    borderWidth: 1,
+    borderColor: "#7C6EF555",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
+  },
+  avatarText: {
+    color: "#7C6EF5",
+    fontSize: 36,
+    fontWeight: "800",
+  },
+  name: {
+    color: "#FFFFFF",
+    fontSize: 26,
+    fontWeight: "800",
+  },
+  userId: {
+    color: "#55556A",
+    fontSize: 13,
+    marginTop: 4,
+  },
+  sectionTitle: {
+    color: "#9090A8",
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    marginBottom: 10,
+    marginTop: 8,
+  },
+  statsGrid: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 10,
+  },
+  statTile: {
+    flex: 1,
+    backgroundColor: "#1A1A24",
+    borderWidth: 1,
+    borderColor: "#252532",
+    borderRadius: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 10,
+    alignItems: "center",
+  },
+  statValue: {
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "800",
+  },
+  statLabel: {
+    color: "#9090A8",
+    fontSize: 11,
+    fontWeight: "600",
+    marginTop: 4,
+  },
+  card: {
+    backgroundColor: "#1A1A24",
+    borderWidth: 1,
+    borderColor: "#252532",
+    borderRadius: 16,
+    marginBottom: 14,
+    overflow: "hidden",
+  },
+  logoutCard: {
+    marginTop: 4,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    gap: 12,
+  },
+  rowIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: "#252532",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rowIconDanger: {
+    backgroundColor: "#E0555520",
+  },
+  rowIconText: {
+    fontSize: 16,
+    color: "#E05555",
+  },
+  rowBody: {
+    flex: 1,
+  },
+  rowTitle: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  rowTitleDanger: {
+    color: "#E05555",
+  },
+  rowSubtitle: {
+    color: "#9090A8",
+    fontSize: 12,
+    marginTop: 2,
+    lineHeight: 17,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: "#252532",
+    marginLeft: 62,
+  },
+  chevron: {
+    color: "#55556A",
+    fontSize: 22,
+  },
+  statusPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  statusOn: {
+    backgroundColor: "#4ADE8022",
+  },
+  statusOff: {
+    backgroundColor: "#E0555522",
+  },
+  statusText: {
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  statusTextOn: {
+    color: "#4ADE80",
+  },
+  statusTextOff: {
+    color: "#E05555",
+  },
+  version: {
+    color: "#55556A",
+    fontSize: 12,
+    textAlign: "center",
+    marginTop: 12,
+  },
+});
