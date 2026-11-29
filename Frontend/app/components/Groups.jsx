@@ -53,9 +53,20 @@ function todayDateString() {
   return `${d.getFullYear()}-${mm}-${dd}`;
 }
 
-// Backend nema rutu za listu clanova grupe, pa clanove uzimamo iz
-// get-group-stats. Ta ruta vraca samo clanove koji imaju statistiku za taj dan.
+// All members of a group with their role: [{ user_id, username, role }]
 async function fetchGroupMembers(groupId) {
+  const res = await authFetch(
+    `/v1/groups/get_group_members/${encodeURIComponent(groupId)}`,
+    { method: "POST" },
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error || `Status ${res.status}`);
+  return Array.isArray(data.data) ? data.data : [];
+}
+
+// Today's screen time of members who already synced:
+// [{ id, username, screen_time (minutes), recorded_at }]
+async function fetchGroupStats(groupId) {
   const res = await authFetch(`/v1/stats/get-group-stats`, {
     method: "POST",
     body: JSON.stringify({
@@ -167,19 +178,53 @@ function formatAgo(iso) {
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
+// Merge the member list (everyone + role) with today's stats (only members
+// who synced). Synced members rank by least screen time, the rest go last.
+function buildLeaderboard(members, stats) {
+  const statsById = new Map((stats || []).map((s) => [s.id, s]));
+  const rows = (members || []).map((m) => {
+    const s = statsById.get(m.user_id);
+    return {
+      id: m.user_id,
+      username: m.username,
+      role: m.role,
+      synced: !!s,
+      screen_time: s ? s.screen_time || 0 : null,
+      recorded_at: s?.recorded_at ?? null,
+    };
+  });
+  return rows.sort((a, b) => {
+    if (a.synced !== b.synced) return a.synced ? -1 : 1;
+    return (a.screen_time || 0) - (b.screen_time || 0);
+  });
+}
+
 // One leaderboard row. Least screen time ranks first.
-function LeaderboardRow({ member, rank, maxMinutes, currentUserId, onKick }) {
+function LeaderboardRow({
+  member,
+  rank,
+  maxMinutes,
+  currentUserId,
+  isAdmin,
+  onKick,
+}) {
   const isMe = member.id === currentUserId;
-  // Backend lets any member kick another (groups have no owner),
-  // so Kick is shown for everyone except yourself.
-  const canKick = !isMe && currentUserId != null;
-  const pct = maxMinutes > 0 ? (member.screen_time / maxMinutes) * 100 : 0;
-  const ago = formatAgo(member.recorded_at);
+  // Only the group admin can kick (backend: /groups/kick checks the role)
+  const canKick = isAdmin && !isMe;
+  const pct =
+    member.synced && maxMinutes > 0
+      ? (member.screen_time / maxMinutes) * 100
+      : 0;
+  const ago = member.synced
+    ? formatAgo(member.recorded_at)
+    : "no screen time synced today";
 
   return (
     <View style={[styles.lbRow, isMe && styles.lbRowMe]}>
       <View style={styles.lbRank}>
-        {rank <= 3 ? (
+        {!member.synced ? (
+          <Text style={styles.lbRankText}>–</Text>
+        ) : rank <= 3 ? (
           <Text style={styles.lbMedal}>{MEDALS[rank - 1]}</Text>
         ) : (
           <Text style={styles.lbRankText}>#{rank}</Text>
@@ -188,7 +233,7 @@ function LeaderboardRow({ member, rank, maxMinutes, currentUserId, onKick }) {
       <View style={styles.lbInfo}>
         <View style={styles.lbNameRow}>
           <Text style={styles.memberName} numberOfLines={1}>
-            {member.username || member.email || `User #${member.id}`}
+            {member.username || `User #${member.id}`}
           </Text>
           {isMe && (
             <View style={[styles.ownerBadge, styles.meBadge]}>
@@ -198,19 +243,23 @@ function LeaderboardRow({ member, rank, maxMinutes, currentUserId, onKick }) {
             </View>
           )}
         </View>
-        <View style={styles.lbTrack}>
-          <View
-            style={[
-              styles.lbFill,
-              { width: `${Math.max(pct, 2)}%` },
-              rank === 1 && styles.lbFillFirst,
-            ]}
-          />
-        </View>
+        {member.synced && (
+          <View style={styles.lbTrack}>
+            <View
+              style={[
+                styles.lbFill,
+                { width: `${Math.max(pct, 2)}%` },
+                rank === 1 && styles.lbFillFirst,
+              ]}
+            />
+          </View>
+        )}
         {ago && <Text style={styles.lbAgo}>{ago}</Text>}
       </View>
       <View style={styles.lbRight}>
-        <Text style={styles.lbTime}>{formatMinutes(member.screen_time)}</Text>
+        <Text style={styles.lbTime}>
+          {member.synced ? formatMinutes(member.screen_time) : "—"}
+        </Text>
         {canKick && (
           <TouchableOpacity
             style={styles.lbKickBtn}
@@ -235,14 +284,32 @@ function GroupCard({
 }) {
   const [expanded, setExpanded] = useState(false);
   const [members, setMembers] = useState(null);
+  const [stats, setStats] = useState(null);
   const [membersLoading, setMembersLoading] = useState(false);
   const [membersError, setMembersError] = useState(null);
 
+  // Members (with roles) are loaded right away, because the admin-only
+  // buttons on the card depend on them.
   const loadMembers = useCallback(async () => {
-    setMembersLoading(true);
-    setMembersError(null);
     try {
       setMembers(await fetchGroupMembers(group.id));
+      setMembersError(null);
+    } catch (err) {
+      setMembersError(err.message);
+    }
+  }, [group.id]);
+
+  // Today's screen time is only needed for the leaderboard (expanded card)
+  const loadLeaderboard = useCallback(async () => {
+    setMembersLoading(true);
+    try {
+      const [m, s] = await Promise.all([
+        fetchGroupMembers(group.id),
+        fetchGroupStats(group.id),
+      ]);
+      setMembers(m);
+      setStats(s);
+      setMembersError(null);
     } catch (err) {
       setMembersError(err.message);
     } finally {
@@ -250,16 +317,24 @@ function GroupCard({
     }
   }, [group.id]);
 
-  // Clanove ucitavamo tek kad se kartica otvori
   useEffect(() => {
-    if (expanded) loadMembers();
-  }, [expanded, loadMembers]);
+    loadMembers();
+  }, [loadMembers]);
 
-  // Backend sorts by most screen time; the leaderboard shows least first
-  const ranked = [...(members || [])].sort(
-    (a, b) => (a.screen_time || 0) - (b.screen_time || 0),
+  useEffect(() => {
+    if (expanded) loadLeaderboard();
+  }, [expanded, loadLeaderboard]);
+
+  const isAdmin =
+    currentUserId != null &&
+    !!members?.some((m) => m.user_id === currentUserId && m.role === "admin");
+
+  const ranked = buildLeaderboard(members, stats);
+  const syncedCount = ranked.filter((m) => m.synced).length;
+  const maxMinutes = Math.max(
+    0,
+    ...ranked.filter((m) => m.synced).map((m) => m.screen_time),
   );
-  const maxMinutes = Math.max(0, ...ranked.map((m) => m.screen_time || 0));
 
   const copyInviteCode = () => {
     Alert.alert("Invite Code", group.invite_code, [{ text: "OK" }]);
@@ -281,7 +356,9 @@ function GroupCard({
         <View style={styles.groupHeaderInfo}>
           <Text style={styles.groupName}>{group.name}</Text>
           <Text style={styles.groupMeta}>
-            {members ? `${members.length} active today` : "Tap to see members"}
+            {members
+              ? `${members.length} ${members.length === 1 ? "member" : "members"}`
+              : "Tap to see members"}
           </Text>
         </View>
         <Text style={[styles.chevron, expanded && styles.chevronOpen]}>›</Text>
@@ -298,15 +375,11 @@ function GroupCard({
       {expanded && (
         <View style={styles.membersList}>
           <View style={styles.membersDivider} />
-          {membersLoading && !members ? (
+          {membersLoading && !stats ? (
             <ActivityIndicator color="#7C6EF5" style={{ marginVertical: 12 }} />
           ) : membersError ? (
             <Text style={styles.groupMeta}>
               Could not load members: {membersError}
-            </Text>
-          ) : members && members.length === 0 ? (
-            <Text style={styles.groupMeta}>
-              No members have synced screen time today.
             </Text>
           ) : (
             <>
@@ -321,9 +394,15 @@ function GroupCard({
                   rank={i + 1}
                   maxMinutes={maxMinutes}
                   currentUserId={currentUserId}
-                  onKick={(m) => onKick(group, m, loadMembers)}
+                  isAdmin={isAdmin}
+                  onKick={(m) => onKick(group, m, loadLeaderboard)}
                 />
               ))}
+              {syncedCount === 0 && (
+                <Text style={styles.groupMeta}>
+                  Nobody has synced screen time today yet.
+                </Text>
+              )}
             </>
           )}
         </View>
@@ -339,12 +418,15 @@ function GroupCard({
 
       {/* Actions */}
       <View style={styles.cardActions}>
-        <TouchableOpacity
-          style={[styles.goalBtn, styles.cardActionBtn]}
-          onPress={() => onSetGoal(group)}
-        >
-          <Text style={styles.goalBtnText}>Set goal</Text>
-        </TouchableOpacity>
+        {/* Only the group admin can set the goal */}
+        {isAdmin && (
+          <TouchableOpacity
+            style={[styles.goalBtn, styles.cardActionBtn]}
+            onPress={() => onSetGoal(group)}
+          >
+            <Text style={styles.goalBtnText}>Set goal</Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity
           style={[styles.leaveBtn, styles.cardActionBtn]}
           onPress={() => onLeave(group)}
@@ -682,9 +764,7 @@ export default function Groups() {
   const handleKick = (group, member, onDone) => {
     Alert.alert(
       "Kick member",
-      `Remove ${
-        member.username || member.email || `User #${member.id}`
-      } from "${group.name}"?`,
+      `Remove ${member.username || `User #${member.id}`} from "${group.name}"?`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -702,7 +782,12 @@ export default function Groups() {
               if (res.ok) onDone?.();
               else {
                 const data = await res.json().catch(() => ({}));
-                Alert.alert("Error", data?.error || `Status ${res.status}`);
+                Alert.alert(
+                  "Error",
+                  res.status === 403
+                    ? "Only the group admin can kick members."
+                    : data?.error || `Status ${res.status}`,
+                );
               }
             } catch (err) {
               Alert.alert("Error", err.message);
@@ -734,7 +819,7 @@ export default function Groups() {
       Alert.alert(
         "Error",
         res.status === 403
-          ? "You are not a member of this group."
+          ? "Only the group admin can set the goal."
           : data?.error || `Status ${res.status}`,
       );
     } catch (err) {
