@@ -32,7 +32,7 @@ function showRules() {
   );
 }
 
-export default function StreakCard() {
+export default function StreakCard({ style }) {
   const { streak, streakError, syncStreak, repairStreak } = useAppData();
   const [repairing, setRepairing] = useState(false);
   const [retrying, setRetrying] = useState(false);
@@ -40,7 +40,7 @@ export default function StreakCard() {
   if (!streak?.data) {
     if (!streakError) return null;
     return (
-      <View style={styles.card}>
+      <View style={[styles.card, style]}>
         <Text style={styles.label}>Streak</Text>
         <Text style={styles.errorText}>
           Could not load your streak: {streakError}
@@ -117,7 +117,7 @@ export default function StreakCard() {
   };
 
   return (
-    <View style={[styles.card, frozen && styles.cardFrozen]}>
+    <View style={[styles.card, frozen && styles.cardFrozen, style]}>
       <View style={styles.topRow}>
         <View style={[styles.flameWrap, frozen && styles.flameWrapFrozen]}>
           <Text style={styles.flame}>{frozen ? "🧊" : "🔥"}</Text>

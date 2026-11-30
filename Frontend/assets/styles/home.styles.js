@@ -1703,6 +1703,11 @@ export const profileStyles = StyleSheet.create({
     fontSize: 26,
     fontWeight: "800",
   },
+  // Avatar/streak cards already sit inside the padded scroll view
+  embeddedCard: {
+    marginHorizontal: 0,
+    marginBottom: 14,
+  },
   userId: {
     color: "#55556A",
     fontSize: 13,
@@ -1828,5 +1833,79 @@ export const profileStyles = StyleSheet.create({
     fontSize: 12,
     textAlign: "center",
     marginTop: 12,
+  },
+});
+
+export const avatarStyles = StyleSheet.create({
+  card: {
+    marginHorizontal: 20,
+    backgroundColor: "#13131F",
+    borderWidth: 1,
+    borderColor: "#1F1F2E",
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 20,
+  },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+  },
+  faceWrap: {
+    width: 112,
+    height: 112,
+    borderRadius: 30,
+    borderWidth: 1,
+    backgroundColor: "#1A1A24",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  info: {
+    flex: 1,
+  },
+  label: {
+    color: "#9090A8",
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+  },
+  stageName: {
+    fontSize: 22,
+    fontWeight: "800",
+    marginTop: 4,
+  },
+  stageText: {
+    color: "#C0C0D0",
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 4,
+  },
+  track: {
+    flexDirection: "row",
+    gap: 6,
+    marginTop: 18,
+  },
+  trackStep: {
+    flex: 1,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#252532",
+  },
+  trackLabels: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 6,
+  },
+  trackLabel: {
+    color: "#55556A",
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  hint: {
+    color: "#9090A8",
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 10,
   },
 });

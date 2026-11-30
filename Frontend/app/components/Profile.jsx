@@ -14,6 +14,8 @@ import * as Application from "expo-application";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { profileStyles as styles } from "@/assets/styles/home.styles";
 import { useAppData } from "@/contexts/AppDataContext";
+import AvatarCard from "@/app/components/Avatar";
+import StreakCard from "@/app/components/Streak";
 
 // Last profile read from SecureStore, so a remount renders without waiting
 let cachedProfile = null;
@@ -80,7 +82,7 @@ function SettingsRow({ icon, title, subtitle, onPress, right, danger }) {
 
 export default function Profile() {
   const navigation = useNavigation();
-  const { weekData, todayIndex, groupsData, streak, hasPermission, logout } =
+  const { weekData, todayIndex, groupsData, hasPermission, logout } =
     useAppData();
   const [profile, setProfile] = useState(
     cachedProfile ?? { id: null, username: null },
@@ -105,7 +107,6 @@ export default function Profile() {
   const name = profile.username || (profile.id ? `User #${profile.id}` : "—");
   const weekTotal = weekData.reduce((s, d) => s + (d.totalMs || 0), 0);
   const todayMs = weekData[todayIndex]?.totalMs || 0;
-  const streakData = streak?.data;
 
   const openUsageSettings = () =>
     Linking.sendIntent("android.settings.USAGE_ACCESS_SETTINGS").catch(() =>
@@ -145,14 +146,15 @@ export default function Profile() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{name[0]?.toUpperCase()}</Text>
-          </View>
           <Text style={styles.name}>{name}</Text>
           {profile.id != null && (
             <Text style={styles.userId}>ID #{profile.id}</Text>
           )}
         </View>
+
+        {/* Avatar and streak (moved here from Home to keep it compact) */}
+        <AvatarCard style={styles.embeddedCard} />
+        <StreakCard style={styles.embeddedCard} />
 
         {/* Stats */}
         <Text style={styles.sectionTitle}>Overview</Text>
@@ -160,20 +162,6 @@ export default function Profile() {
           <StatTile label="Today" value={formatDuration(todayMs)} />
           <StatTile label="This week" value={formatDuration(weekTotal)} />
           <StatTile label="Groups" value={String(groupsData.length)} />
-        </View>
-        <View style={styles.statsGrid}>
-          <StatTile
-            label="Streak"
-            value={streakData ? `🔥 ${streakData.current_streak}` : "—"}
-          />
-          <StatTile
-            label="Best streak"
-            value={streakData ? String(streakData.all_time_high) : "—"}
-          />
-          <StatTile
-            label="Shields"
-            value={streakData ? `🛡 ${streakData.shield_count}` : "—"}
-          />
         </View>
 
         {/* Settings */}

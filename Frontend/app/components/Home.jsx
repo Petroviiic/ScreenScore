@@ -15,7 +15,6 @@ import { useFocusEffect } from "@react-navigation/native";
 import { styles, rankColor } from "@/assets/styles/home.styles";
 import { useAppData } from "@/contexts/AppDataContext";
 import NotificationBell from "@/app/components/Notifications";
-import StreakCard from "@/app/components/Streak";
 
 // Icons are loaded once per app and cached while the app is running.
 const iconCache = new Map();
@@ -167,7 +166,6 @@ export default function Home() {
         </View>
 
         {/* ── Streak ── */}
-        <StreakCard />
 
         {/* ── Bar Chart ── */}
         <View style={styles.card}>
