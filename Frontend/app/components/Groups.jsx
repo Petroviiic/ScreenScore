@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -13,8 +13,10 @@ import {
   KeyboardAvoidingView,
   RefreshControl,
   Animated,
+  Share,
 } from "react-native";
 import * as SecureStore from "expo-secure-store";
+import * as Clipboard from "expo-clipboard";
 import { groupsStyles as styles } from "@/assets/styles/home.styles";
 import { useAppData } from "@/contexts/AppDataContext";
 const API_URL = "https://shenika-ovarian-unpiratically.ngrok-free.dev";
@@ -336,8 +338,29 @@ function GroupCard({
     ...ranked.filter((m) => m.synced).map((m) => m.screen_time),
   );
 
-  const copyInviteCode = () => {
-    Alert.alert("Invite Code", group.invite_code, [{ text: "OK" }]);
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef(null);
+  useEffect(() => () => clearTimeout(copiedTimer.current), []);
+
+  const copyInviteCode = async () => {
+    try {
+      await Clipboard.setStringAsync(group.invite_code);
+      setCopied(true);
+      clearTimeout(copiedTimer.current);
+      copiedTimer.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard not available: at least show the code
+      Alert.alert("Invite code", group.invite_code);
+    }
+  };
+
+  const shareInviteCode = () => {
+    // Opens the system share sheet (WhatsApp, Viber, Messages...)
+    Share.share({
+      message:
+        `Join my group "${group.name}" on ScreenScore and let's see who ` +
+        `spends less time on their phone! Invite code: ${group.invite_code}`,
+    }).catch(() => {});
   };
 
   return (
@@ -365,11 +388,25 @@ function GroupCard({
       </TouchableOpacity>
 
       {/* Invite code row */}
-      <TouchableOpacity style={styles.inviteRow} onPress={copyInviteCode}>
-        <Text style={styles.inviteLabel}>Invite code</Text>
-        <Text style={styles.inviteCode}>{group.invite_code}</Text>
-        <Text style={styles.inviteCopy}>tap to copy</Text>
-      </TouchableOpacity>
+      <View style={styles.inviteRow}>
+        <TouchableOpacity
+          style={styles.inviteCopyArea}
+          onPress={copyInviteCode}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.inviteLabel}>Invite code</Text>
+          <Text style={styles.inviteCode}>{group.invite_code}</Text>
+          <Text style={[styles.inviteCopy, copied && styles.inviteCopied]}>
+            {copied ? "Copied ✓" : "tap to copy"}
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.inviteShareBtn}
+          onPress={shareInviteCode}
+        >
+          <Text style={styles.inviteShareText}>Share</Text>
+        </TouchableOpacity>
+      </View>
 
       {/* Members list (expanded) */}
       {expanded && (

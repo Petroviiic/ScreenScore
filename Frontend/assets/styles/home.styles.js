@@ -776,12 +776,34 @@ export const groupsStyles = StyleSheet.create({
   inviteRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
     backgroundColor: "#13131C",
     marginHorizontal: 12,
     marginBottom: 4,
     borderRadius: 10,
+    paddingRight: 6,
+  },
+  inviteCopyArea: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: 16,
+    paddingRight: 8,
+    paddingVertical: 10,
+  },
+  inviteCopied: {
+    color: "#4ADE80",
+    fontWeight: "700",
+  },
+  inviteShareBtn: {
+    backgroundColor: "#7C6EF5",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  inviteShareText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "700",
   },
   inviteLabel: {
     fontSize: 12,
