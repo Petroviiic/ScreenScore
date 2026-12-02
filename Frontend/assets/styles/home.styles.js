@@ -916,6 +916,14 @@ export const groupsStyles = StyleSheet.create({
     width: 30,
     alignItems: "center",
   },
+  lbAvatar: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  // Members who haven't synced today: faded, their stage isn't known yet
+  lbAvatarIdle: {
+    opacity: 0.35,
+  },
   lbMedal: {
     fontSize: 20,
   },

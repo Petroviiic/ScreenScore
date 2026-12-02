@@ -19,6 +19,7 @@ import * as SecureStore from "expo-secure-store";
 import * as Clipboard from "expo-clipboard";
 import { groupsStyles as styles } from "@/assets/styles/home.styles";
 import { useAppData } from "@/contexts/AppDataContext";
+import { AvatarFace, getAvatarStage } from "@/app/components/Avatar";
 const API_URL = "https://shenika-ovarian-unpiratically.ngrok-free.dev";
 
 async function authFetch(path, options = {}) {
@@ -231,6 +232,15 @@ function LeaderboardRow({
         ) : (
           <Text style={styles.lbRankText}>#{rank}</Text>
         )}
+      </View>
+      {/* Avatar for the member's screen time today (screen_time is in minutes).
+          Not animated, so long lists stay smooth on slower phones. */}
+      <View style={[styles.lbAvatar, !member.synced && styles.lbAvatarIdle]}>
+        <AvatarFace
+          stage={getAvatarStage((member.screen_time || 0) * 60000).stage}
+          size={34}
+          animated={false}
+        />
       </View>
       <View style={styles.lbInfo}>
         <View style={styles.lbNameRow}>
